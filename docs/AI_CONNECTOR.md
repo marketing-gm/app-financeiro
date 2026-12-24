@@ -112,7 +112,7 @@ permissão: `gerar_relatorio`, `exportar_relatorio`,
 `simular_meta`, `simular_quitacao`, `simular_aporte`.
 
 Escrita: `lancar_despesa`, `lancar_receita`, `editar_lancamento`,
-`excluir_lancamento`, `marcar_como_pago`, `reabrir_lancamento`,
+`excluir_lancamento`, `marcar_como_pago` (também soma pagamento extra em conta já paga), `reabrir_lancamento`,
 `alterar_situacao`, `pagar_fatura_cartao`, `reabrir_fatura_cartao`,
 `registrar_aporte`, `pagar_divida`, `duplicar_lancamento`,
 `editar_serie_de_despesa`, `transferir_entre_contas`, `desfazer`.

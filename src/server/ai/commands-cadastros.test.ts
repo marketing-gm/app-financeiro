@@ -483,3 +483,66 @@ describe("o que a IA recusa sem gravar nada", () => {
     });
   });
 });
+
+describe("pagar mais numa conta que já foi paga", () => {
+  const paid = (values: Record<string, unknown> = {}) =>
+    entry({
+      status: "realized",
+      planned_amount: 20,
+      actual_amount: 20,
+      realized_date: "2027-03-10",
+      gross_amount_actual: null,
+      closed_by_payoff: false,
+      debt_payment_kind: null,
+      ...values,
+    });
+
+  it("soma mais um pagamento e mantém a conta paga", async () => {
+    const writes: Write[] = [];
+    const { result } = await run(
+      "marcar_como_pago",
+      { id: ID, valor: "15", data: "2027-03-15" },
+      writes,
+      { ...ROWS, ...paid() }
+    );
+    expect(result.summary).toMatch(/extra/);
+    const inserts = writes.filter(
+      (w) => w.table === "transaction_installments" && w.op === "insert"
+    );
+    expect(inserts.map((w) => (w.values as { amount: string }).amount)).toEqual(
+      ["15.00"]
+    );
+    expect(
+      writes.find((w) => w.table === "transactions" && w.op === "update")
+        ?.values
+    ).toMatchObject({ status: "realized" });
+  });
+
+  it("exige o valor do novo pagamento", async () => {
+    const { error, writes } = await refusal(
+      "marcar_como_pago",
+      { id: ID },
+      paid()
+    );
+    expect(error).toMatch(/já está pago/);
+    expect(writes).toEqual([]);
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["parcela de dívida", { nature: "debt_payment" }],
+    ["transferência", { nature: "transfer" }],
+    ["encerrada na quitação", { closed_by_payoff: true }],
+    [
+      "receita com bruto e descontos",
+      { nature: "income", gross_amount_actual: 100 },
+    ],
+  ])("recusa em %s sem gravar nada", async (_name, values) => {
+    const { error, writes } = await refusal(
+      "marcar_como_pago",
+      { id: ID, valor: "10" },
+      paid(values)
+    );
+    expect(error).toMatch(/não aceita pagamento extra|bruto/);
+    expect(writes).toEqual([]);
+  });
+});

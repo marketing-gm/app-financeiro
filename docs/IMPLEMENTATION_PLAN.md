@@ -379,3 +379,16 @@ Pendências reais:
 - Azul-marinho e branco nos temas claro e escuro; logo completa só nas telas de entrada,
   símbolo no restante. Verde segue indicando dinheiro positivo e itens concluídos.
 - Fora do código: conferir a identidade dos e-mails de autenticação no Supabase.
+
+## Pagar mais numa conta já paga (2026-12-24)
+
+- Conta paga (despesa, receita, aporte, custo/receita de projeto) aceita mais
+  um pagamento sem reabrir: a tela ganhou "Registrar mais um pagamento" no
+  menu da linha e a IA usa `marcar_como_pago` com o valor do novo pagamento.
+- Os pagamentos anteriores ficam; o previsto não muda; o lançamento continua
+  pago e o total pago é a soma (pode passar do previsto). Conta quitada de
+  uma vez vira o primeiro pagamento, para a soma do banco não perder o valor.
+- Não vale para parcela de dívida, fatura, transferência, parcela encerrada
+  na quitação nem receita recebida com bruto e descontos (têm regras próprias).
+- Sem migration nova. Desfazer da IA devolve o estado anterior (teste de
+  banco em `tests/rls/rls-phase22.test.ts`).

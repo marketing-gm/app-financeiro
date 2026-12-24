@@ -42,6 +42,7 @@ Exemplos:
 Situações: Previsto, A pagar, Pago parcialmente, Pago, Atrasado, Sem demanda, Cancelado.
 - Lançar (lancar_despesa): descrição, valor, categoria e data. ja_paga=true quando o dinheiro já saiu (não vale para cartão de crédito).
 - Pagar (marcar_como_pago): registra o realizado. parcial=true paga só uma parte e deixa o resto em aberto.
+- Pagar mais numa conta JÁ PAGA (ex.: pagou outro Uber, ou o pagamento ficou incompleto): marcar_como_pago com o valor do novo pagamento. Não reabra: os pagamentos anteriores ficam, o previsto não muda e o total pago soma tudo. Vale para despesa, receita, aporte e itens de projeto; dívida, fatura e transferência têm ferramentas próprias.
 - Desfazer pagamento (reabrir_lancamento): volta para em aberto.
 - Só dá para editar lançamento em aberto; se estiver pago, reabra, edite e pague de novo.
 - Editar (editar_lancamento) também muda observação e dados de pagamento (envie só o que muda). Refazer a série inteira (editar_serie_de_despesa) só existe para despesa.

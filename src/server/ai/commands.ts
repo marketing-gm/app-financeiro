@@ -655,7 +655,7 @@ const marcarComoPago = command({
   name: "marcar_como_pago",
   title: "Marcar como pago/recebido",
   description:
-    "Registra o pagamento (ou recebimento) de um lançamento em aberto. Sem valor, usa o que falta. parcial=true registra só parte e deixa o restante em aberto.",
+    "Registra o pagamento (ou recebimento) de um lançamento. Sem valor, usa o que falta. parcial=true registra só parte e deixa o restante em aberto. Em lançamento JÁ PAGO também funciona: soma mais um pagamento ao que já foi pago (valor obrigatório), sem reabrir nem apagar nada; o previsto não muda e o total pago pode passar dele.",
   schema: z.object({
     id: transactionId,
     valor: amount.optional(),
@@ -674,6 +674,12 @@ const marcarComoPago = command({
     }
     if (args.parcial && args.valor === undefined) {
       throw new CommandError("Informe o valor do pagamento parcial.");
+    }
+    const alreadyPaid = row.status === "realized";
+    if (alreadyPaid && args.valor === undefined) {
+      throw new CommandError(
+        "Este lançamento já está pago. Para pagar mais, informe o valor do novo pagamento."
+      );
     }
     let value: string;
     if (args.valor !== undefined) {
@@ -702,7 +708,7 @@ const marcarComoPago = command({
       value = moneyText(saved.actual_amount) ?? value;
     }
     return {
-      summary: `Pagamento de ${brl(value)} em "${row.description}"${args.parcial ? " (parcial)" : ""}`,
+      summary: `Pagamento${alreadyPaid ? " extra" : ""} de ${brl(value)} em "${row.description}"${args.parcial ? " (parcial)" : ""}`,
       data: {},
     };
   },

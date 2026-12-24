@@ -115,6 +115,18 @@ export function TransactionActions({
   const isPaidStatus =
     !row.closedByPayoff &&
     (row.status === "realized" || row.status === "partially_realized");
+  // Conta já paga ainda aceita mais um pagamento (ex.: pagou outro Uber).
+  const canPayMore =
+    row.status === "realized" &&
+    !row.closedByPayoff &&
+    row.grossActual === null &&
+    [
+      "consumer_expense",
+      "income",
+      "investment_contribution",
+      "project_cost",
+      "project_income",
+    ].includes(row.nature);
   const canEdit =
     isOpenStatus &&
     ((kind === "expense" && !!expenseCategories && !!accounts) ||
@@ -159,8 +171,9 @@ export function TransactionActions({
 
   // Sempre reabre com o que falta pagar e a data de hoje.
   function openRealize() {
-    const remaining = plannedCents > paidCents ? plannedCents - paidCents : 0n;
-    setAmount(formatCentsBRL(remaining).replace("R$ ", ""));
+    const remaining =
+      plannedCents > paidCents && !canPayMore ? plannedCents - paidCents : 0n;
+    setAmount(canPayMore ? "" : formatCentsBRL(remaining).replace("R$ ", ""));
     setDate(todayISO());
     setPartial(false);
     setRealizeOpen(true);
@@ -180,13 +193,15 @@ export function TransactionActions({
           date,
           partial,
         }),
-      partial
-        ? "Valor parcial registrado."
-        : kind === "income"
-          ? "Receita marcada como recebida."
-          : kind === "investment"
-            ? "Aporte registrado."
-            : "Despesa marcada como paga.",
+      canPayMore
+        ? "Pagamento a mais registrado."
+        : partial
+          ? "Valor parcial registrado."
+          : kind === "income"
+            ? "Receita marcada como recebida."
+            : kind === "investment"
+              ? "Aporte registrado."
+              : "Despesa marcada como paga.",
       () => setRealizeOpen(false)
     );
   }
@@ -286,6 +301,14 @@ export function TransactionActions({
               >
                 <PauseCircle />
                 Sem demanda
+              </DropdownMenuItem>
+            )}
+            {canPayMore && (
+              <DropdownMenuItem onSelect={openRealize}>
+                <CheckCircle2 />
+                {kind === "income"
+                  ? "Registrar mais um recebimento"
+                  : "Registrar mais um pagamento"}
               </DropdownMenuItem>
             )}
             {isPaidStatus && (
@@ -464,7 +487,15 @@ export function TransactionActions({
               />
             </div>
           </div>
-          <fieldset className="flex flex-col gap-2 text-sm">
+          {canPayMore && (
+            <p className="text-muted-foreground text-sm">
+              Este lançamento já está {kind === "income" ? "recebido" : "pago"}.
+              O novo valor é somado ao que já foi {doneWord}; o previsto não
+              muda e o lançamento continua{" "}
+              {kind === "income" ? "recebido" : "pago"}.
+            </p>
+          )}
+          <fieldset className="flex flex-col gap-2 text-sm" hidden={canPayMore}>
             <legend className="mb-2 font-medium">
               Depois deste {kind === "income" ? "recebimento" : "pagamento"}
             </legend>

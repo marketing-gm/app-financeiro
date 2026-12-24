@@ -856,6 +856,120 @@ export async function updateIncome(input: unknown): Promise<ActionResult> {
   return { success: true };
 }
 
+type MarkRealizedParsed = ReturnType<typeof markRealizedSchema.parse>;
+
+// Natureza em que "pagar mais" faz sentido: o valor pago é só a soma dos
+// pagamentos. Dívida, transferência, fatura e ajuste têm regras próprias.
+const EXTRA_PAYMENT_NATURES = [
+  "consumer_expense",
+  "income",
+  "investment_contribution",
+  "project_cost",
+  "project_income",
+];
+
+// Lançamento já pago que recebe mais um pagamento (ex.: a pessoa achou que
+// quitou o último Uber do mês e pagou outro). Os pagamentos anteriores ficam,
+// o planejado não muda e o lançamento continua pago; o total pago é a soma
+// calculada pelo banco e pode passar do planejado.
+async function addPaymentToPaid(
+  ctx: NonNullable<Awaited<ReturnType<typeof requireMemberContext>>>,
+  d: MarkRealizedParsed,
+  current: {
+    nature: string;
+    actual_amount: string | number | null;
+    realized_date: string | null;
+    account_id: string | null;
+    gross_amount_actual: string | number | null;
+    closed_by_payoff: boolean | null;
+    debt_payment_kind: string | null;
+  }
+): Promise<ActionResult> {
+  if (!(Number(d.amount) > 0)) {
+    return { error: "Informe o valor do pagamento a mais (maior que zero)." };
+  }
+  if (d.grossActual) {
+    return {
+      error:
+        "Para pagar mais numa conta já paga, informe só o valor, sem bruto e descontos.",
+    };
+  }
+  if (
+    !EXTRA_PAYMENT_NATURES.includes(current.nature) ||
+    current.closed_by_payoff ||
+    current.debt_payment_kind
+  ) {
+    return {
+      error:
+        "Este tipo de lançamento não aceita pagamento extra. Use a tela da dívida, da fatura ou da transferência.",
+    };
+  }
+  if (current.gross_amount_actual !== null) {
+    return {
+      error:
+        "Esta receita foi recebida com valor bruto e descontos. Reabra, ajuste e receba de novo.",
+    };
+  }
+
+  const { count, error: countError } = await ctx.supabase
+    .from("transaction_installments")
+    .select("id", { count: "exact", head: true })
+    .eq("transaction_id", d.transactionId)
+    .eq("workspace_id", ctx.workspace.id);
+  if (countError) return { error: GENERIC_ERROR };
+
+  const rows: Record<string, unknown>[] = [];
+  // Pago de uma vez só (sem parciais): vira o primeiro pagamento, para que a
+  // soma do banco não perca o que já foi pago.
+  if (!count && current.actual_amount !== null) {
+    rows.push({
+      workspace_id: ctx.workspace.id,
+      transaction_id: d.transactionId,
+      amount: String(current.actual_amount),
+      paid_at: current.realized_date ?? d.date,
+      account_id: current.account_id,
+      created_by: ctx.user.id,
+    });
+  }
+  rows.push({
+    workspace_id: ctx.workspace.id,
+    transaction_id: d.transactionId,
+    amount: d.amount,
+    paid_at: d.date,
+    account_id: current.account_id,
+    created_by: ctx.user.id,
+  });
+  for (const row of rows) {
+    const { error } = await ctx.supabase
+      .from("transaction_installments")
+      .insert(row);
+    if (error) return { error: GENERIC_ERROR };
+  }
+
+  // O banco recalcula a situação a cada pagamento e, se o total ainda ficar
+  // abaixo do planejado, a deixaria em aberto: aqui ela continua paga.
+  const { data, error } = await ctx.supabase
+    .from("transactions")
+    .update({ status: "realized", updated_by: ctx.user.id })
+    .eq("id", d.transactionId)
+    .eq("workspace_id", ctx.workspace.id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) return { error: GENERIC_ERROR };
+
+  await ctx.supabase.from("audit_logs").insert({
+    workspace_id: ctx.workspace.id,
+    user_id: ctx.user.id,
+    action: "transaction.extra_payment",
+    entity_type: "transaction",
+    entity_id: d.transactionId,
+    summary: "Pagamento extra registrado em lançamento já pago",
+  });
+
+  revalidateAll();
+  return { success: true };
+}
+
 // Marca recebido/pago. `partial` mantém o lançamento em aberto; sem ele o
 // lançamento é quitado, mesmo que o total pago fique abaixo do planejado.
 // O planejado nunca é alterado.
@@ -870,10 +984,15 @@ export async function markRealized(input: unknown): Promise<ActionResult> {
   const d = parsed.data;
   const { data: current } = await ctx.supabase
     .from("transactions")
-    .select("status")
+    .select(
+      "status, nature, actual_amount, realized_date, account_id, gross_amount_actual, closed_by_payoff, debt_payment_kind"
+    )
     .eq("id", d.transactionId)
     .eq("workspace_id", ctx.workspace.id)
     .maybeSingle();
+  if (current?.status === "realized") {
+    return addPaymentToPaid(ctx, d, current);
+  }
   if (!current || !OPEN_STATUSES.includes(current.status)) {
     return { error: NOT_OPEN_ERROR };
   }
