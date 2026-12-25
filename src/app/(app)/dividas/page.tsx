@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { LiabilityCard } from "@/components/liabilities/liability-card";
 import { LiabilityDialog } from "@/components/liabilities/liability-dialog";
+import { DebtGuide } from "@/components/liabilities/debt-guide";
 
 export const metadata: Metadata = { title: "Dívidas" };
 
@@ -58,12 +59,14 @@ export default async function DividasPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Dívidas</h1>
           <p className="text-muted-foreground text-sm">
-            Pagar reduz caixa, saldo devedor e passivos — nunca o valor dos
-            bens.
+            Todas as dívidas, de qualquer finalidade. Pagar reduz caixa, saldo
+            devedor e passivos — nunca o valor dos bens.
           </p>
         </div>
         {canManage && <LiabilityDialog />}
       </div>
+
+      <DebtGuide />
 
       <div
         className={`grid gap-3 ${commitmentCents > 0n ? "grid-cols-3" : "grid-cols-2"}`}

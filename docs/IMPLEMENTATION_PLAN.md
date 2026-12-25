@@ -408,3 +408,14 @@ Pendências reais:
   dívidas excluídas.
 - Pendente: ligar o imóvel comprado à dívida do consórcio é manual (cadastro do
   bem); não há assistente que faça isso na contemplação.
+
+## Dívida, financiamento, consórcio e projeto: explicação nas telas (2026-12-25)
+
+- Só texto e avisos; nenhuma regra de cálculo mudou e não há migration.
+- Quadro recolhível "Onde registrar?" (`DebtGuide`) em Dívidas, Financiamentos
+  e Negócios e Projetos: dívida e financiamento são a mesma coisa (a página
+  Financiamentos só filtra "consumo próprio"); consórcio é um tipo de dívida;
+  projeto não é dívida.
+- O cadastro de dívida explica o efeito da finalidade escolhida nos 20%
+  (`PURPOSE_HINTS`) e cada dívida mostra "entra nos 20%" / "fora dos 20%".
+- O manual da Nylo ganhou o mesmo esclarecimento.

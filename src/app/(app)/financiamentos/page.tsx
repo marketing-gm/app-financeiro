@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { LiabilityCard } from "@/components/liabilities/liability-card";
 import { LiabilityDialog } from "@/components/liabilities/liability-dialog";
+import { DebtGuide } from "@/components/liabilities/debt-guide";
 import { currentMonthISO } from "@/lib/finance/today";
 
 export const metadata: Metadata = { title: "Financiamentos" };
@@ -69,6 +70,8 @@ export default async function FinanciamentosPage() {
         </div>
         {canManage && <LiabilityDialog defaultPurpose="personal_consumption" />}
       </div>
+
+      <DebtGuide />
 
       <Card>
         <CardContent className="flex flex-wrap items-center gap-4">

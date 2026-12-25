@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DebtGuide } from "@/components/liabilities/debt-guide";
 import { ProjectDialog } from "./project-dialog";
 
 export const metadata: Metadata = { title: "Negócios e Projetos" };
@@ -52,6 +53,8 @@ export default async function ProjetosPage() {
         </div>
         {canManage && <ProjectDialog />}
       </div>
+
+      <DebtGuide />
 
       {projects.length === 0 ? (
         <Card className="border-dashed">

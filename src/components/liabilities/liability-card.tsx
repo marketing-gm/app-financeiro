@@ -13,6 +13,7 @@ import {
 import {
   LIABILITY_STATUS_LABELS,
   LIABILITY_STATUS_VARIANTS,
+  PURPOSE_IN_RULE,
   PURPOSE_LABELS,
   type Liability,
   type PayoffSimulation,
@@ -232,7 +233,12 @@ export function LiabilityCard({
                 : `Consórcio · contemplado em ${formatDateBR(liability.contemplatedAt!)}`}
             </Badge>
           )}
-          <Badge variant="outline">{PURPOSE_LABELS[liability.purpose]}</Badge>
+          <Badge variant="outline">
+            {PURPOSE_LABELS[liability.purpose]} ·{" "}
+            {PURPOSE_IN_RULE[liability.purpose]
+              ? "entra nos 20%"
+              : "fora dos 20%"}
+          </Badge>
           <Badge variant={LIABILITY_STATUS_VARIANTS[liability.status]}>
             {LIABILITY_STATUS_LABELS[liability.status]}
           </Badge>

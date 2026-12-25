@@ -85,6 +85,7 @@ Dívida que já vinha sendo paga: cadastre com o primeiro vencimento real e o to
 
 Cadastro errado (número de parcelas, datas, valor): exclua com arquivar_ou_excluir e cadastre de novo. A exclusão tira as parcelas em aberto e mantém os pagamentos feitos.
 Finalidade: consumo próprio, investimento, projeto comercial ou outra. SÓ consumo próprio entra nos 20% da regra 50/20/30.
+Dívida e financiamento são a mesma coisa no sistema (a página Financiamentos só mostra as de consumo próprio). Projeto NÃO é dívida: custos, aportes e receitas da obra ou do negócio vão em lancar_no_projeto; se algo do projeto foi financiado, cadastre a dívida (finalidade projeto comercial ou investimento) e lance os custos no projeto.
 Pagar (pagar_divida):
 - parcela: dívida sem parcelas programadas. Se houver parcelas programadas, pague a parcela com listar_lancamentos (tipo divida) + marcar_como_pago.
 - amortizacao: dinheiro extra que abate o saldo.

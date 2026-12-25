@@ -34,6 +34,26 @@ export const PURPOSE_LABELS: Record<PurposeClassification, string> = {
   other: "Outra",
 };
 
+// Texto curto que explica, na tela, o efeito da finalidade na regra 50/20/30.
+export const PURPOSE_HINTS: Record<PurposeClassification, string> = {
+  personal_consumption:
+    "Dívida para o seu consumo (casa própria, carro pessoal, móveis, compras parceladas). ENTRA nos 20% da regra 50/20/30.",
+  investment:
+    "Dívida para comprar algo que gera patrimônio ou renda (imóvel para alugar ou revender, terreno). Fica FORA dos 20%.",
+  commercial_project:
+    "Dívida de um negócio ou projeto (construção para venda, reforma, empreendimento). Fica FORA dos 20%; os custos do projeto ficam em Negócios e Projetos.",
+  other:
+    "Qualquer dívida que não se encaixe nas anteriores (acordo, empréstimo de terceiros). Fica FORA dos 20%.",
+};
+
+// Só “consumo próprio” entra nos 20% da regra 50/20/30.
+export const PURPOSE_IN_RULE: Record<PurposeClassification, boolean> = {
+  personal_consumption: true,
+  investment: false,
+  commercial_project: false,
+  other: false,
+};
+
 export type LiabilityKind = "debt" | "consortium";
 
 export type Liability = {

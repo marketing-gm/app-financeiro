@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { createLiability } from "@/server/liabilities/actions";
 import {
+  PURPOSE_HINTS,
   PURPOSE_LABELS,
   type LiabilityKind,
   type PurposeClassification,
@@ -186,6 +187,9 @@ export function LiabilityDialog({
                   )}
                 </SelectContent>
               </Select>
+              <p className="text-muted-foreground text-xs">
+                {PURPOSE_HINTS[purpose]}
+              </p>
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="liab-original">Valor sem juros (R$)</Label>
