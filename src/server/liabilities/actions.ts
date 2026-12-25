@@ -15,6 +15,8 @@ const PATHS = ["/dividas", "/financiamentos", "/despesas"];
 type ActionResult = { error: string } | { success: true };
 
 const liabilitySchema = z.object({
+  // Consórcio: o saldo só pesa nos passivos depois da contemplação.
+  kind: z.enum(["debt", "consortium"]).default("debt"),
   name: z.string().trim().min(1, "Informe o nome.").max(100),
   creditor: z.string().trim().max(100).optional().or(z.literal("")),
   purpose: z.enum([
@@ -36,7 +38,12 @@ const liabilitySchema = z.object({
 });
 
 const liabilityUpdateSchema = liabilitySchema
-  .omit({ createSchedule: true, firstDueDate: true, originalAmount: true })
+  .omit({
+    createSchedule: true,
+    firstDueDate: true,
+    originalAmount: true,
+    kind: true,
+  })
   .extend({ liabilityId: z.string().uuid() });
 
 const paymentSchema = z.object({
@@ -86,6 +93,7 @@ export async function createLiability(input: unknown): Promise<ActionResult> {
     .from("liabilities")
     .insert({
       workspace_id: ctx.workspace.id,
+      kind: d.kind,
       name: d.name,
       creditor: d.creditor || null,
       purpose_classification: d.purpose,
@@ -156,7 +164,10 @@ export async function createLiability(input: unknown): Promise<ActionResult> {
     action: "liability.created",
     entity_type: "liability",
     entity_id: liability.id,
-    summary: `Dívida "${d.name}" criada`,
+    summary:
+      d.kind === "consortium"
+        ? `Consórcio "${d.name}" criado`
+        : `Dívida "${d.name}" criada`,
   });
 
   revalidateAll();
@@ -214,6 +225,75 @@ export async function updateLiability(input: unknown): Promise<ActionResult> {
   });
 
   revalidateAll();
+  return { success: true };
+}
+
+// Contemplação do consórcio: a partir dela o saldo passa a contar como dívida.
+// `date` vazio desfaz (volta a ser só compromisso de pagar).
+export async function setContemplation(input: unknown): Promise<ActionResult> {
+  const parsed = z
+    .object({
+      liabilityId: z.string().uuid(),
+      date: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.")
+        .or(z.literal("")),
+    })
+    .safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
+  }
+  const ctx = await requireContext();
+  if (
+    !ctx ||
+    !resolvePermission(
+      ctx.workspace.role,
+      ctx.workspace.permissions,
+      "edit_liabilities"
+    )
+  ) {
+    return { error: "Você não tem permissão para gerenciar dívidas." };
+  }
+
+  const { data: current } = await ctx.supabase
+    .from("liabilities")
+    .select("kind, name, status")
+    .eq("id", parsed.data.liabilityId)
+    .eq("workspace_id", ctx.workspace.id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!current) return { error: "Dívida não encontrada." };
+  if (current.kind !== "consortium") {
+    return { error: "Só consórcio tem contemplação." };
+  }
+
+  const { data, error } = await ctx.supabase
+    .from("liabilities")
+    .update({
+      contemplated_at: parsed.data.date || null,
+      updated_by: ctx.user.id,
+    })
+    .eq("id", parsed.data.liabilityId)
+    .eq("workspace_id", ctx.workspace.id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) return { error: GENERIC_ERROR };
+
+  await ctx.supabase.from("audit_logs").insert({
+    workspace_id: ctx.workspace.id,
+    user_id: ctx.user.id,
+    action: parsed.data.date
+      ? "liability.contemplated"
+      : "liability.contemplation_undone",
+    entity_type: "liability",
+    entity_id: parsed.data.liabilityId,
+    summary: parsed.data.date
+      ? `Consórcio "${current.name}" contemplado`
+      : `Contemplação de "${current.name}" desfeita`,
+  });
+
+  revalidateAll();
+  revalidatePath("/patrimonio");
   return { success: true };
 }
 

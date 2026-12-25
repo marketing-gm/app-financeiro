@@ -181,7 +181,7 @@ export async function listDebts(ctx: AiContext) {
   const { data } = await ctx.supabase
     .from("liabilities")
     .select(
-      "id, name, current_balance, installment_amount, installments_remaining, status, next_due_date"
+      "id, name, kind, contemplated_at, current_balance, installment_amount, installments_remaining, status, next_due_date"
     )
     .eq("workspace_id", ctx.workspace.id)
     .is("deleted_at", null)
@@ -194,6 +194,8 @@ export async function listDebts(ctx: AiContext) {
     parcelas_restantes: d.installments_remaining as number | null,
     proximo_vencimento: d.next_due_date as string | null,
     situacao: d.status as string,
+    tipo: d.kind === "consortium" ? "consorcio" : "divida",
+    contemplado_em: d.contemplated_at as string | null,
   }));
 }
 

@@ -118,7 +118,7 @@ Escrita: `lancar_despesa`, `lancar_receita`, `editar_lancamento`,
 `editar_serie_de_despesa`, `transferir_entre_contas`, `desfazer`.
 
 Cadastros: `salvar_conta`, `salvar_cartao`, `salvar_categoria`,
-`salvar_divida`, `salvar_investimento`, `registrar_rendimento`,
+`salvar_divida`, `contemplar_consorcio`, `salvar_investimento`, `registrar_rendimento`,
 `configurar_reserva`, `cadastrar_bem`, `editar_bem`, `avaliar_bem`,
 `vender_bem`,
 `registrar_foto_do_patrimonio`, `salvar_meta`, `cadastrar_projeto`,

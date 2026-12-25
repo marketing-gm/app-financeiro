@@ -264,6 +264,10 @@ configuração em `workspace_settings.essential_category_ids` + meta tipo
 | id PK | workspace_id | name | creditor | category_id/subcategory_id | purpose_classification not null | original_amount | current_balance numeric(14,2) | paid_amount numeric(14,2) default 0 | interest_rate numeric(8,4) | interest_type | installment_count | installments_remaining | installment_amount | start_date | final_due_date | next_due_date | asset_id FK | project_id FK | payment_instruction_id | status liability_status | note | + auditoria |
 
 - Check: `current_balance >= 0`, `paid_amount >= 0`.
+- `kind` (`debt` | `consortium`, padrão `debt`) e `contemplated_at date`
+  (só consórcio; check). Consórcio não contemplado é compromisso de pagar: o
+  saldo **não** entra em `net_worth_current().total_liabilities` até a
+  contemplação (migration 0031).
 
 ### liability_payments
 

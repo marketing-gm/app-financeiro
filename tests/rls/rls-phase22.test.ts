@@ -9,7 +9,6 @@ const databaseUrl = process.env.RLS_TEST_DATABASE_URL;
 const pool = databaseUrl ? new Pool({ connectionString: databaseUrl }) : null;
 
 const CLIENT = "client-f22";
-const READER = "client-f22-leitura";
 
 let userId: string;
 let workspaceId: string;

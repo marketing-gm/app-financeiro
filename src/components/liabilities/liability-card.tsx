@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import {
   deleteLiability,
   registerLiabilityPayment,
+  setContemplation,
   simulatePayoff,
 } from "@/server/liabilities/actions";
 import {
@@ -87,6 +88,8 @@ export function LiabilityCard({
 }) {
   const [payOpen, setPayOpen] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
+  const [contemplateOpen, setContemplateOpen] = useState(false);
+  const [contemplateDate, setContemplateDate] = useState(todayISO());
   const [amount, setAmount] = useState("");
   const [kind, setKind] = useState<PaymentKind>("extra");
   const [date, setDate] = useState(todayISO());
@@ -173,6 +176,26 @@ export function LiabilityCard({
     });
   }
 
+  const isConsortium = liability.kind === "consortium";
+  const waiting = isConsortium && !liability.contemplatedAt;
+
+  function contemplate(date: string) {
+    startTransition(async () => {
+      const result = await setContemplation({
+        liabilityId: liability.id,
+        date,
+      });
+      if ("error" in result) {
+        toast.error(result.error);
+      } else {
+        toast.success(
+          date ? "Contemplação registrada." : "Contemplação desfeita."
+        );
+        setContemplateOpen(false);
+      }
+    });
+  }
+
   function simulate() {
     const parsed = extra ? parseMoneyInput(extra) : "0";
     if (parsed === null) {
@@ -202,6 +225,13 @@ export function LiabilityCard({
               </span>
             ) : null}
           </span>
+          {isConsortium && (
+            <Badge variant={waiting ? "warning" : "success"}>
+              {waiting
+                ? "Consórcio · aguardando contemplação"
+                : `Consórcio · contemplado em ${formatDateBR(liability.contemplatedAt!)}`}
+            </Badge>
+          )}
           <Badge variant="outline">{PURPOSE_LABELS[liability.purpose]}</Badge>
           <Badge variant={LIABILITY_STATUS_VARIANTS[liability.status]}>
             {LIABILITY_STATUS_LABELS[liability.status]}
@@ -237,7 +267,10 @@ export function LiabilityCard({
                 Quitado {pct.toFixed(0)}% · pago{" "}
                 {formatBRL(liability.paidAmount)}
               </span>
-              <span>Saldo devedor {formatBRL(liability.currentBalance)}</span>
+              <span>
+                {waiting ? "Falta pagar ao grupo" : "Saldo devedor"}{" "}
+                {formatBRL(liability.currentBalance)}
+              </span>
               {scheduled > balance && (
                 <span>Em parcelas {formatCentsBRL(scheduled)} (com juros)</span>
               )}
@@ -324,6 +357,13 @@ export function LiabilityCard({
           </div>
         )}
 
+        {waiting && isOpen && (
+          <p className="text-muted-foreground text-xs">
+            Enquanto não for contemplado, este valor é só um compromisso: não
+            entra nos passivos nem no patrimônio líquido.
+          </p>
+        )}
+
         {isOpen && (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={openPay}>
@@ -345,9 +385,61 @@ export function LiabilityCard({
               <Calculator />
               Simular antecipação
             </Button>
+            {isConsortium && canManage && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isPending}
+                onClick={() =>
+                  waiting ? setContemplateOpen(true) : contemplate("")
+                }
+              >
+                {waiting ? "Marcar como contemplado" : "Desfazer contemplação"}
+              </Button>
+            )}
           </div>
         )}
       </CardContent>
+
+      <Dialog open={contemplateOpen} onOpenChange={setContemplateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Contemplação de “{liability.name}”</DialogTitle>
+            <DialogDescription>
+              A partir da contemplação o saldo passa a contar como dívida nos
+              passivos e no patrimônio líquido. Registre o imóvel comprado com a
+              carta de crédito em Patrimônio, ligado a esta dívida. A carta não
+              é receita.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`contemplate-${liability.id}`}>
+              Data da contemplação
+            </Label>
+            <Input
+              id={`contemplate-${liability.id}`}
+              type="date"
+              value={contemplateDate}
+              onChange={(event) => setContemplateDate(event.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              onClick={() => setContemplateOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              disabled={isPending || !contemplateDate}
+              onClick={() => contemplate(contemplateDate)}
+            >
+              {isPending && <Loader2 className="size-4 animate-spin" />}
+              Confirmar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={payOpen} onOpenChange={setPayOpen}>
         <DialogContent className="max-h-[90svh] overflow-y-auto">

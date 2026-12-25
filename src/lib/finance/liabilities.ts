@@ -34,8 +34,13 @@ export const PURPOSE_LABELS: Record<PurposeClassification, string> = {
   other: "Outra",
 };
 
+export type LiabilityKind = "debt" | "consortium";
+
 export type Liability = {
   id: string;
+  kind: LiabilityKind;
+  // Consórcio: data da contemplação (antes disso só há compromisso de pagar).
+  contemplatedAt: string | null;
   name: string;
   creditor: string | null;
   purpose: PurposeClassification;

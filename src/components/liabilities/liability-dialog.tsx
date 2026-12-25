@@ -10,6 +10,7 @@ import { z } from "zod";
 import { createLiability } from "@/server/liabilities/actions";
 import {
   PURPOSE_LABELS,
+  type LiabilityKind,
   type PurposeClassification,
 } from "@/lib/finance/liabilities";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export function LiabilityDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [purpose, setPurpose] = useState<PurposeClassification>(defaultPurpose);
+  const [kind, setKind] = useState<LiabilityKind>("debt");
   const [createSchedule, setCreateSchedule] = useState(true);
   const [serverError, setServerError] = useState<string>();
   const [isPending, startTransition] = useTransition();
@@ -73,6 +75,7 @@ export function LiabilityDialog({
     startTransition(async () => {
       const result = await createLiability({
         ...values,
+        kind,
         purpose,
         installmentCount: values.installmentCount
           ? Number(values.installmentCount)
@@ -82,7 +85,9 @@ export function LiabilityDialog({
       if ("error" in result) {
         setServerError(result.error);
       } else {
-        toast.success("Dívida registrada.");
+        toast.success(
+          kind === "consortium" ? "Consórcio registrado." : "Dívida registrada."
+        );
         setOpen(false);
         form.reset();
       }
@@ -101,7 +106,7 @@ export function LiabilityDialog({
       </DialogTrigger>
       <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Nova dívida / financiamento</DialogTitle>
+          <DialogTitle>Nova dívida / financiamento / consórcio</DialogTitle>
           <DialogDescription>
             A finalidade decide a regra 50/20/30: somente “consumo próprio”
             entra nos 20%. Investimento e projeto comercial ficam fora.
@@ -112,6 +117,30 @@ export function LiabilityDialog({
           className="flex flex-col gap-4"
           noValidate
         >
+          <div className="flex flex-col gap-2">
+            <Label>Tipo</Label>
+            <Select
+              value={kind}
+              onValueChange={(v) => setKind(v as LiabilityKind)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="debt">Dívida ou financiamento</SelectItem>
+                <SelectItem value="consortium">Consórcio</SelectItem>
+              </SelectContent>
+            </Select>
+            {kind === "consortium" && (
+              <p className="text-muted-foreground text-xs">
+                Até ser contemplado, o saldo é só um compromisso de pagar: não
+                entra nos passivos nem reduz o patrimônio líquido. Depois de
+                marcar a contemplação, passa a contar como dívida. As parcelas
+                seguem a finalidade escolhida abaixo.
+              </p>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor="liab-name">Nome</Label>
@@ -228,7 +257,7 @@ export function LiabilityDialog({
 
           <Button type="submit" disabled={isPending}>
             {isPending && <Loader2 className="size-4 animate-spin" />}
-            Registrar dívida
+            {kind === "consortium" ? "Registrar consórcio" : "Registrar dívida"}
           </Button>
         </form>
       </DialogContent>

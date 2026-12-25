@@ -546,3 +546,98 @@ describe("pagar mais numa conta que já foi paga", () => {
     expect(writes).toEqual([]);
   });
 });
+
+describe("consórcio", () => {
+  const consortium = (values: Record<string, unknown> = {}) => ({
+    liabilities: [
+      {
+        id: ID,
+        name: "Consórcio imóvel",
+        kind: "consortium",
+        contemplated_at: null,
+        purpose_classification: "personal_consumption",
+        original_amount: 100000,
+        current_balance: 90000,
+        paid_amount: 10000,
+        status: "active",
+        ...values,
+      },
+    ],
+  });
+
+  it("cadastra como consórcio", async () => {
+    const writes: Write[] = [];
+    await run(
+      "salvar_divida",
+      {
+        tipo: "consorcio",
+        nome: "Carta do imóvel",
+        finalidade: "investimento",
+        valor_original: "100000",
+      },
+      writes
+    );
+    expect(
+      writes.find((w) => w.table === "liabilities" && w.op === "insert")?.values
+    ).toMatchObject({ kind: "consortium", original_amount: "100000.00" });
+  });
+
+  it("marca a contemplação e desfaz", async () => {
+    const done: Write[] = [];
+    await run(
+      "contemplar_consorcio",
+      { consorcio: "Consórcio imóvel", data: "2027-05-10" },
+      done,
+      { ...ROWS, ...consortium() }
+    );
+    expect(
+      done.find((w) => w.table === "liabilities" && w.op === "update")?.values
+    ).toMatchObject({ contemplated_at: "2027-05-10" });
+
+    const undone: Write[] = [];
+    await run(
+      "contemplar_consorcio",
+      { consorcio: "Consórcio imóvel", desfazer: true },
+      undone,
+      { ...ROWS, ...consortium({ contemplated_at: "2027-05-10" }) }
+    );
+    expect(
+      undone.find((w) => w.table === "liabilities" && w.op === "update")?.values
+    ).toMatchObject({ contemplated_at: null });
+  });
+
+  it("recusa contemplar uma dívida comum e mudar o tipo depois", async () => {
+    const plain = await refusal(
+      "contemplar_consorcio",
+      { consorcio: "Carro" },
+      consortium({ name: "Outro", kind: "debt" })
+    );
+    expect(plain.writes).toEqual([]);
+    expect(plain.error).toMatch(/Carro|não encontrad|nenhum/i);
+
+    const changeKind = await refusal(
+      "salvar_divida",
+      { divida: "Consórcio imóvel", tipo: "divida" },
+      consortium()
+    );
+    expect(changeKind.error).toMatch(/tipo/);
+    expect(changeKind.writes).toEqual([]);
+  });
+
+  it("o saldo de consórcio sem contemplar não entra no saldo devedor", async () => {
+    const { debtTotals } = await import("@/lib/finance/debt-totals");
+    const base = { status: "active", paidAmount: "0.00" };
+    const totals = debtTotals([
+      { ...base, currentBalance: "1000.00", kind: "debt" },
+      { ...base, currentBalance: "5000.00", kind: "consortium" },
+      {
+        ...base,
+        currentBalance: "7000.00",
+        kind: "consortium",
+        contemplatedAt: "2027-05-10",
+      },
+    ]);
+    expect(totals.balanceCents).toBe(800000n);
+    expect(totals.commitmentCents).toBe(500000n);
+  });
+});

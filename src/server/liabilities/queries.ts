@@ -15,7 +15,7 @@ export async function listLiabilities(
   let query = supabase
     .from("liabilities")
     .select(
-      "id, name, creditor, purpose_classification, original_amount, current_balance, paid_amount, installment_count, installments_remaining, installment_amount, next_due_date, status, note"
+      "id, kind, contemplated_at, name, creditor, purpose_classification, original_amount, current_balance, paid_amount, installment_count, installments_remaining, installment_amount, next_due_date, status, note"
     )
     .eq("workspace_id", workspaceId)
     .order("next_due_date", { ascending: true, nullsFirst: false })
@@ -28,6 +28,8 @@ export async function listLiabilities(
 
   return data.map((row) => ({
     id: row.id,
+    kind: row.kind as Liability["kind"],
+    contemplatedAt: row.contemplated_at,
     name: row.name,
     creditor: row.creditor,
     purpose: row.purpose_classification as PurposeClassification,

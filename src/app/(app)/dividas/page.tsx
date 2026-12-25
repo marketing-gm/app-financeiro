@@ -46,8 +46,11 @@ export default async function DividasPage() {
     ["settled", "canceled"].includes(l.status)
   );
 
-  const { balanceCents: totalBalance, paidCents: totalPaid } =
-    debtTotals(liabilities);
+  const {
+    balanceCents: totalBalance,
+    paidCents: totalPaid,
+    commitmentCents,
+  } = debtTotals(liabilities);
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,7 +65,9 @@ export default async function DividasPage() {
         {canManage && <LiabilityDialog />}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div
+        className={`grid gap-3 ${commitmentCents > 0n ? "grid-cols-3" : "grid-cols-2"}`}
+      >
         <Card>
           <CardContent className="flex flex-col gap-1">
             <span className="text-muted-foreground text-xs">
@@ -73,6 +78,18 @@ export default async function DividasPage() {
             </span>
           </CardContent>
         </Card>
+        {commitmentCents > 0n && (
+          <Card>
+            <CardContent className="flex flex-col gap-1">
+              <span className="text-muted-foreground text-xs">
+                Consórcios a pagar (sem contemplar)
+              </span>
+              <span className="text-sm font-semibold tabular-nums">
+                {formatCentsBRL(commitmentCents)}
+              </span>
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardContent className="flex flex-col gap-1">
             <span className="text-muted-foreground text-xs">Total já pago</span>

@@ -392,3 +392,19 @@ Pendências reais:
   na quitação nem receita recebida com bruto e descontos (têm regras próprias).
 - Sem migration nova. Desfazer da IA devolve o estado anterior (teste de
   banco em `tests/rls/rls-phase22.test.ts`).
+
+## Consórcio (2026-12-25)
+
+- Dívida ganhou o tipo **Consórcio** (migration 0031: `kind`,
+  `contemplated_at`). Até a contemplação o saldo é só compromisso de pagar e
+  não entra nos passivos nem reduz o patrimônio líquido; ao marcar a
+  contemplação (tela: "Marcar como contemplado"; IA: `contemplar_consorcio`)
+  passa a contar como dívida. A contemplação pode ser desfeita.
+- As parcelas seguem a finalidade escolhida (só consumo próprio entra nos 20%).
+  A carta de crédito não é receita: o imóvel comprado entra em Patrimônio.
+- Tela de Dívidas mostra "Consórcios a pagar (sem contemplar)" à parte; a IA
+  vê o mesmo total e o tipo de cada dívida.
+- Corrigido de passagem: a consulta de dívidas da Nylo não filtrava as
+  dívidas excluídas.
+- Pendente: ligar o imóvel comprado à dívida do consórcio é manual (cadastro do
+  bem); não há assistente que faça isso na contemplação.

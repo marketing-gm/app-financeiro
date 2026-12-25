@@ -88,6 +88,7 @@ Finalidade: consumo próprio, investimento, projeto comercial ou outra. SÓ cons
 Pagar (pagar_divida):
 - parcela: dívida sem parcelas programadas. Se houver parcelas programadas, pague a parcela com listar_lancamentos (tipo divida) + marcar_como_pago.
 - amortizacao: dinheiro extra que abate o saldo.
+Consórcio: cadastre com salvar_divida tipo=consorcio (valor total da carta, parcelas, finalidade conforme o imóvel). Até a contemplação o saldo é só compromisso de pagar: NÃO entra nos passivos nem reduz o patrimônio líquido (aparece em consorcios_a_pagar_sem_contemplar). Quando for contemplado, use contemplar_consorcio: o saldo passa a contar como dívida. A carta de crédito não é receita: o imóvel comprado entra em Patrimônio (cadastrar_bem), ligado à dívida. As parcelas seguem a finalidade (só consumo próprio entra nos 20%).
 Dívida quitada ou cancelada não recebe pagamento. Parcela encerrada na quitação não se reabre nem se reativa: reabra o pagamento da quitação.
 - quitacao: encerra a dívida com o valor realmente pago (com desconto, se houver); as parcelas em aberto são encerradas. Confirme antes.
 ja_pago=false só programa o pagamento.

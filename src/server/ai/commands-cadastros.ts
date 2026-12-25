@@ -69,6 +69,7 @@ import {
 import {
   createLiability,
   deleteLiability,
+  setContemplation,
   updateLiability,
 } from "@/server/liabilities/actions";
 import {
@@ -168,7 +169,7 @@ const SOURCES: Record<Kind, Source> = {
     name: "name",
     softDelete: true,
     columns:
-      "id, name, creditor, purpose_classification, original_amount, current_balance, paid_amount, installment_count, installment_amount, installments_remaining, next_due_date, status, note",
+      "id, name, kind, contemplated_at, creditor, purpose_classification, original_amount, current_balance, paid_amount, installment_count, installment_amount, installments_remaining, next_due_date, status, note",
   },
   bem: {
     table: "assets",
@@ -360,10 +361,13 @@ const verCadastros = command({
           status: d.status as string,
           currentBalance: String(d.current_balance),
           paidAmount: String(d.paid_amount),
+          kind: d.kind as string,
+          contemplatedAt: d.contemplated_at as string | null,
         }))
       );
       data = {
         saldo_devedor_total: money(totals.balanceCents),
+        consorcios_a_pagar_sem_contemplar: money(totals.commitmentCents),
         total_ja_pago: money(totals.paidCents),
         itens: items,
       };
@@ -706,9 +710,13 @@ const salvarDivida = command({
   name: "salvar_divida",
   title: "Cadastrar ou editar dívida/financiamento",
   description:
-    "Cadastra uma dívida (sem o campo divida) ou edita a informada. Finalidade: só consumo_proprio entra nos 20% da regra 50/20/30 — pergunte se não estiver claro. Com parcelas, valor_parcela e primeiro_vencimento, as parcelas são criadas. Dívida que já vinha sendo paga: informe o primeiro vencimento real (no passado) e o total de parcelas, depois marque as já pagas com a data de cada vencimento. Na edição, valor original, número de parcelas e datas não mudam: para corrigir, exclua (arquivar_ou_excluir) e cadastre de novo.",
+    "Cadastra uma dívida ou consórcio (sem o campo divida) ou edita a informada. tipo=consorcio: enquanto não for contemplado o saldo é só compromisso de pagar (não entra nos passivos); marque a contemplação com contemplar_consorcio. Finalidade: só consumo_proprio entra nos 20% da regra 50/20/30 — pergunte se não estiver claro. Com parcelas, valor_parcela e primeiro_vencimento, as parcelas são criadas. Dívida que já vinha sendo paga: informe o primeiro vencimento real (no passado) e o total de parcelas, depois marque as já pagas com a data de cada vencimento. Na edição, valor original, número de parcelas e datas não mudam: para corrigir, exclua (arquivar_ou_excluir) e cadastre de novo.",
   schema: z.object({
     divida: z.string().optional().describe("Nome da dívida a editar"),
+    tipo: z
+      .enum(["divida", "consorcio"])
+      .optional()
+      .describe("Só no cadastro; padrão: divida"),
     nome: z.string().max(100).optional(),
     credor: z.string().max(100).optional(),
     finalidade: z.enum(keys(PURPOSES)).optional(),
@@ -734,6 +742,11 @@ const salvarDivida = command({
     if (current && fixed.length > 0) {
       throw new CommandError(
         `Numa dívida já cadastrada não muda: ${fixed.join(", ")}. Para corrigir, exclua (arquivar_ou_excluir) e cadastre de novo.`
+      );
+    }
+    if (current && args.tipo !== undefined) {
+      throw new CommandError(
+        "O tipo (dívida ou consórcio) não muda numa dívida já cadastrada. Para corrigir, exclua (arquivar_ou_excluir) e cadastre de novo."
       );
     }
     const name = args.nome ?? current?.nome;
@@ -770,6 +783,7 @@ const salvarDivida = command({
     check(
       await createLiability({
         ...common,
+        kind: args.tipo === "consorcio" ? "consortium" : "debt",
         originalAmount: original,
         installmentCount: args.parcelas,
         firstDueDate: args.primeiro_vencimento ?? "",
@@ -780,7 +794,45 @@ const salvarDivida = command({
           !!args.primeiro_vencimento,
       })
     );
-    return { summary: `Dívida "${name}" de ${brl(original)}`, data: {} };
+    return {
+      summary: `${args.tipo === "consorcio" ? "Consórcio" : "Dívida"} "${name}" de ${brl(original)}`,
+      data: {},
+    };
+  },
+});
+
+const contemplarConsorcio = command({
+  name: "contemplar_consorcio",
+  title: "Marcar consórcio como contemplado (ou desfazer)",
+  description:
+    "Registra a contemplação de um consórcio: a partir dela o saldo passa a contar como dívida nos passivos. A carta de crédito NÃO é receita; o imóvel comprado entra em Patrimônio (cadastrar_bem), ligado a esta dívida. desfazer=true volta a ser só compromisso de pagar.",
+  schema: z.object({
+    consorcio: z
+      .string()
+      .describe("Nome do consórcio (dívida do tipo consórcio)"),
+    data: date.optional().describe("Data da contemplação; padrão: hoje"),
+    desfazer: z.boolean().default(false),
+  }),
+  write: true,
+  async run(ctx, args) {
+    const current = await find(ctx, "divida", args.consorcio, {
+      where: (row) => row.kind === "consortium",
+    });
+    if (args.desfazer && args.data !== undefined) {
+      throw new CommandError("Para desfazer, não informe a data.");
+    }
+    check(
+      await setContemplation({
+        liabilityId: current.id,
+        date: args.desfazer ? "" : (args.data ?? todayISO()),
+      })
+    );
+    return {
+      summary: args.desfazer
+        ? `Contemplação de "${current.nome}" desfeita`
+        : `Consórcio "${current.nome}" contemplado`,
+      data: {},
+    };
   },
 });
 
@@ -1851,6 +1903,7 @@ export const REGISTRATION_COMMANDS: AiCommand[] = [
   salvarCartao,
   salvarCategoria,
   salvarDivida,
+  contemplarConsorcio,
   salvarInvestimento,
   registrarRendimento,
   configurarReserva,

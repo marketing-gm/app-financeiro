@@ -260,15 +260,16 @@ export const NYLO_TOOLS: ToolDefinition[] = [
   {
     name: "consultar_dividas",
     description:
-      "Dívidas em aberto com saldo, progresso e vencimentos, e os totais da tela (saldo devedor e já pago).",
+      "Dívidas em aberto com saldo, progresso e vencimentos, e os totais da tela (saldo devedor e já pago). Consórcio não contemplado aparece à parte (consorcios_a_pagar_sem_contemplar): é compromisso, não dívida.",
     schema: z.object({}),
     async execute(ctx) {
       const { data } = await ctx.supabase
         .from("liabilities")
         .select(
-          "name, purpose_classification, original_amount, current_balance, paid_amount, installments_remaining, next_due_date, status"
+          "name, kind, contemplated_at, purpose_classification, original_amount, current_balance, paid_amount, installments_remaining, next_due_date, status"
         )
         .eq("workspace_id", ctx.workspaceId)
+        .is("deleted_at", null)
         .limit(1000);
       const all = data ?? [];
       const totals = debtTotals(
@@ -276,11 +277,16 @@ export const NYLO_TOOLS: ToolDefinition[] = [
           status: String(debt.status),
           currentBalance: String(debt.current_balance),
           paidAmount: String(debt.paid_amount),
+          kind: String(debt.kind),
+          contemplatedAt: debt.contemplated_at as string | null,
         }))
       );
       return {
         data: {
           saldo_devedor_total: (Number(totals.balanceCents) / 100).toFixed(2),
+          consorcios_a_pagar_sem_contemplar: (
+            Number(totals.commitmentCents) / 100
+          ).toFixed(2),
           total_ja_pago: (Number(totals.paidCents) / 100).toFixed(2),
           dividas: all.filter(
             (debt) => !["settled", "canceled"].includes(String(debt.status))
