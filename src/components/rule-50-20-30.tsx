@@ -12,7 +12,7 @@ const PILL_CLASS: Record<Tone, string> = {
 const pct = (value: string | null) => Number(value ?? 0);
 const fmt = (value: number) => value.toLocaleString("pt-BR");
 
-type Slice = { key: string; value: number; stroke: string; opacity?: string };
+type Slice = { key: string; value: number; stroke: string };
 
 // Anel dividido em fatias. Cada fatia é uma volta parcial do mesmo círculo;
 // `total` é o que fecha a volta (100% da renda, ou mais se as saídas passaram).
@@ -59,7 +59,7 @@ function Ring({
             strokeWidth={strokeWidth}
             strokeDasharray={`${dash} ${circumference - dash}`}
             strokeDashoffset={-start}
-            className={`${slice.stroke} ${slice.opacity ?? ""}`}
+            className={slice.stroke}
           />
         );
       })}
@@ -67,8 +67,7 @@ function Ring({
   );
 }
 
-// Regra 50/20/30 num único gráfico de rosca. O anel de fora mostra como a renda
-// líquida foi distribuída; o de dentro, a divisão do método, para comparar.
+// Regra 50/20/30 numa única rosca: como a renda líquida foi distribuída.
 // Regra do 100%: exatamente no limite = atingido; só acima = ultrapassado.
 // O desenho é só visual; os percentuais e os status vêm do banco.
 export function Rule502030({ rule }: { rule: Rule502030 }) {
@@ -139,13 +138,6 @@ export function Rule502030({ rule }: { rule: Rule502030 }) {
     })),
     { key: "free", value: free, stroke: "stroke-border" },
   ];
-  const method: Slice[] = items.map((item) => ({
-    key: item.key,
-    value: item.target,
-    stroke: item.stroke,
-    opacity: "opacity-45",
-  }));
-
   const summary = [
     ...items.map((item) => `${item.label} ${fmt(item.value)}%`),
     ...(free > 0 ? [`livre ${fmt(free)}%`] : []),
@@ -153,7 +145,7 @@ export function Rule502030({ rule }: { rule: Rule502030 }) {
 
   return (
     <div className="flex flex-col items-center gap-6 md:flex-row md:gap-10">
-      <div className="flex shrink-0 flex-col items-center gap-2">
+      <div className="flex shrink-0 flex-col items-center">
         <div className="relative aspect-square w-56 max-w-full">
           <svg
             viewBox="0 0 100 100"
@@ -161,13 +153,7 @@ export function Rule502030({ rule }: { rule: Rule502030 }) {
             role="img"
             aria-label={`Distribuição da renda líquida: ${summary}.`}
           >
-            <Ring
-              slices={actual}
-              total={total}
-              radius={44.5}
-              strokeWidth={10}
-            />
-            <Ring slices={method} total={100} radius={32.5} strokeWidth={5} />
+            <Ring slices={actual} total={total} radius={42} strokeWidth={14} />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-muted-foreground text-[11px]">
@@ -178,10 +164,6 @@ export function Rule502030({ rule }: { rule: Rule502030 }) {
             </span>
           </div>
         </div>
-        <p className="text-muted-foreground max-w-56 text-center text-xs">
-          Anel de fora: como a renda foi usada. Anel de dentro: o método,
-          50/20/30.
-        </p>
       </div>
 
       <ul className="flex w-full min-w-0 flex-1 flex-col divide-y">

@@ -445,11 +445,11 @@ Pendências reais:
   embaixo, "Para onde foi a receita" com a barra e os quatro destinos. O saldo
   operacional continua visível, em letra menor. Nenhuma conta nova no
   frontend: os valores seguem vindo de `dashboard_summary`.
-- **Regra 50/20/30** virou uma única rosca: o anel de fora mostra como a renda
-  líquida foi distribuída (despesas, financiamentos e dívidas, aportes, e o que
-  ficou livre) e o de dentro mostra o método 50/20/30 para comparar. Os
-  percentuais e os status continuam do banco; só o "livre" é o que sobra até
-  100% para desenhar a fatia. Regra do 100% inalterada.
+- **Regra 50/20/30** virou uma única rosca com uma volta só: despesas,
+  financiamentos e dívidas, aportes e o que ficou livre. Ao lado, a lista com
+  percentual, valor e status de cada faixa. Os percentuais e os status vêm do
+  banco; só o "livre" é o que sobra até 100% para fechar a volta. Regra do 100%
+  inalterada.
 - **Card de alertas removido do Dashboard.** Os alertas continuam sendo
   calculados (cron diário) e a Nylo e o conector seguem lendo e recalculando;
   só saiu a tela. O componente e a consulta `listAlerts` foram apagados por não
