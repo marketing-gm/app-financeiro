@@ -56,34 +56,38 @@ export default async function DashboardPage({
         </div>
       </div>
 
-      <nav
-        aria-label="Seções do Dashboard"
-        className="flex gap-1 overflow-x-auto border-b print:hidden"
-      >
-        {VIEWS.map((item) => (
-          <Link
-            key={item.key}
-            href={href(item.key)}
-            aria-current={view === item.key ? "page" : undefined}
-            className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap",
-              view === item.key
-                ? "border-primary text-foreground"
-                : "text-muted-foreground hover:text-foreground border-transparent"
-            )}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b print:hidden">
+        <nav
+          aria-label="Seções do Dashboard"
+          className="flex gap-1 overflow-x-auto"
+        >
+          {VIEWS.map((item) => (
+            <Link
+              key={item.key}
+              href={href(item.key)}
+              aria-current={view === item.key ? "page" : undefined}
+              className={cn(
+                "-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap",
+                view === item.key
+                  ? "border-primary text-foreground"
+                  : "text-muted-foreground hover:text-foreground border-transparent"
+              )}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
 
-      <PeriodBar
-        key={`${view}-${de}-${ate}`}
-        de={de}
-        ate={ate}
-        view={view}
-        currentMonth={currentMonth}
-      />
+        <div className="pb-1.5">
+          <PeriodBar
+            key={`${view}-${de}-${ate}`}
+            de={de}
+            ate={ate}
+            view={view}
+            currentMonth={currentMonth}
+          />
+        </div>
+      </div>
 
       {view === "resumo" && (
         <OverviewView {...range} analysisHref={href("relatorios")} />

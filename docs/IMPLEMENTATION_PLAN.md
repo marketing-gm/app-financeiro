@@ -437,3 +437,27 @@ Pendências reais:
   chamar "Sobrou", como no resumo. Saiu o gráfico de evolução mensal (o do ano
   no Resumo o substitui) e a tabela receitas previsto × realizado virou três
   números.
+
+## Dashboard: primeiro card, rosca da regra, filtro com funil (2026-12-26)
+
+- **Primeiro card do Resumo** refeito: "Sobrou no período" em destaque, ao lado
+  receita recebida e saídas pagas (cada uma contra o previsto) e, numa faixa
+  embaixo, "Para onde foi a receita" com a barra e os quatro destinos. O saldo
+  operacional continua visível, em letra menor. Nenhuma conta nova no
+  frontend: os valores seguem vindo de `dashboard_summary`.
+- **Regra 50/20/30** virou uma única rosca: o anel de fora mostra como a renda
+  líquida foi distribuída (despesas, financiamentos e dívidas, aportes, e o que
+  ficou livre) e o de dentro mostra o método 50/20/30 para comparar. Os
+  percentuais e os status continuam do banco; só o "livre" é o que sobra até
+  100% para desenhar a fatia. Regra do 100% inalterada.
+- **Card de alertas removido do Dashboard.** Os alertas continuam sendo
+  calculados (cron diário) e a Nylo e o conector seguem lendo e recalculando;
+  só saiu a tela. O componente e a consulta `listAlerts` foram apagados por não
+  terem mais uso.
+- **Filtro de período dos dois dashboards** (Resumo e Relatórios) refeito: as
+  abas e o período ficam na mesma linha; o período atual aparece com as setas e
+  ao lado um funil abre um painel com atalhos (este mês, mês passado, últimos 3
+  e 6 meses, este ano, ano passado, últimos 12 meses) e "Escolher meses" (de/até).
+  Um ponto no funil avisa que o período não é o mês atual. Novo componente
+  `ui/popover` (dependência `@radix-ui/react-popover`).
+- Sem migration nova.

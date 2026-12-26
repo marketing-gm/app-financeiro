@@ -31,6 +31,13 @@ describe("período do Dashboard", () => {
 
   it("monta os atalhos a partir do mês atual", () => {
     expect(periodPresets("2026-01")[1]).toMatchObject({ de: "2025-12" });
-    expect(periodPresets("2026-11")[3]).toMatchObject({ de: "2025-12" });
+    expect(periodPresets("2026-11")[6]).toMatchObject({ de: "2025-12" });
+    expect(periodPresets("2026-02")[2]).toMatchObject({ de: "2025-12" });
+    expect(periodPresets("2026-02")[3]).toMatchObject({ de: "2025-09" });
+    expect(periodPresets("2026-02")[5]).toEqual({
+      label: "Ano passado",
+      de: "2025-01",
+      ate: "2025-12",
+    });
   });
 });

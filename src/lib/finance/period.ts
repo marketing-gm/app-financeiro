@@ -44,13 +44,25 @@ export function stepPeriod(period: Period, direction: 1 | -1): Period {
   };
 }
 
+// Atalhos do filtro. A ordem importa para quem lê a lista e para os testes.
 export function periodPresets(currentMonth: string) {
-  const year = currentMonth.slice(0, 4);
+  const year = Number(currentMonth.slice(0, 4));
   const previous = shiftMonth(currentMonth, -1);
   return [
     { label: "Este mês", de: currentMonth, ate: currentMonth },
     { label: "Mês passado", de: previous, ate: previous },
+    {
+      label: "Últimos 3 meses",
+      de: shiftMonth(currentMonth, -2),
+      ate: currentMonth,
+    },
+    {
+      label: "Últimos 6 meses",
+      de: shiftMonth(currentMonth, -5),
+      ate: currentMonth,
+    },
     { label: "Este ano", de: `${year}-01`, ate: `${year}-12` },
+    { label: "Ano passado", de: `${year - 1}-01`, ate: `${year - 1}-12` },
     {
       label: "Últimos 12 meses",
       de: shiftMonth(currentMonth, -11),

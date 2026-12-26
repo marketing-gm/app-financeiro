@@ -1,15 +1,17 @@
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+
 import type { DashboardSummary } from "@/server/dashboard/queries";
 import { decimalToCents, formatBRL, formatCentsBRL } from "@/lib/finance/money";
 import { Card } from "@/components/ui/card";
 import { Meter } from "./panel";
 
-// Abertura do Dashboard: quanto sobrou e para onde foi a renda do período,
-// com o previsto × realizado logo abaixo.
+// Abertura do Dashboard: quanto sobrou, o que entrou e saiu (realizado ×
+// previsto) e, embaixo, para onde foi a receita.
 export function IncomeFlow({ summary }: { summary: DashboardSummary }) {
   const free = decimalToCents(summary.freeCash);
   const income = Number(summary.netIncomeActual);
   const outflows = Number(summary.outflowsActual);
-  // A barra representa a renda; se as saídas passam dela, representa as saídas.
+  // A barra representa a receita; se as saídas passam dela, representa as saídas.
   const scale = Math.max(income, outflows);
 
   const segments = [
@@ -42,30 +44,34 @@ export function IncomeFlow({ summary }: { summary: DashboardSummary }) {
         ? "As saídas passaram da receita em"
         : "Sobrou no período";
 
-  const columns = [
+  // Só acima do previsto é estouro; igual é o previsto atingido.
+  const outflowsOver =
+    decimalToCents(summary.outflowsActual) >
+    decimalToCents(summary.outflowsPlanned);
+
+  const stats = [
     {
-      label: "Receitas",
+      label: "Receita recebida",
+      icon: ArrowUpRight,
+      iconClass: "bg-success/15 text-success",
       actual: summary.netIncomeActual,
       planned: summary.netIncomePlanned,
       color: "bg-success",
     },
     {
-      label: "Saídas",
+      label: "Saídas pagas",
+      icon: ArrowDownRight,
+      iconClass: "bg-flow-expense/15 text-flow-expense",
       actual: summary.outflowsActual,
       planned: summary.outflowsPlanned,
-      // Só acima do previsto é estouro; igual é o previsto atingido.
-      color:
-        decimalToCents(summary.outflowsActual) >
-        decimalToCents(summary.outflowsPlanned)
-          ? "bg-destructive"
-          : "bg-flow-expense",
+      color: outflowsOver ? "bg-destructive" : "bg-flow-expense",
     },
   ];
 
   return (
     <Card className="gap-0 overflow-hidden py-0">
-      <div className="flex flex-col gap-4 p-5 md:p-6">
-        <div>
+      <div className="grid grid-cols-1 gap-6 p-5 md:p-6 lg:grid-cols-5 lg:gap-8">
+        <div className="flex flex-col justify-center gap-1 lg:col-span-2">
           <h2 className="text-muted-foreground text-sm">{headline}</h2>
           <p
             className={`text-4xl font-semibold tracking-tight tabular-nums md:text-5xl ${
@@ -74,10 +80,62 @@ export function IncomeFlow({ summary }: { summary: DashboardSummary }) {
           >
             {formatCentsBRL(free < 0n ? -free : free)}
           </p>
+          <p className="text-muted-foreground text-xs">
+            Receita recebida menos saídas pagas, incluindo financiamentos,
+            dívidas e aportes.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-3">
+          {stats.map((stat) => (
+            <div key={stat.label} className="flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`flex size-7 items-center justify-center rounded-full ${stat.iconClass}`}
+                  aria-hidden="true"
+                >
+                  <stat.icon className="size-4" />
+                </span>
+                <span className="text-muted-foreground text-sm">
+                  {stat.label}
+                </span>
+              </div>
+              <span className="text-2xl font-semibold tabular-nums">
+                {formatBRL(stat.actual)}
+              </span>
+              <Meter
+                value={stat.actual}
+                max={stat.planned}
+                className={stat.color}
+                label={`${stat.label}: realizado sobre o previsto`}
+              />
+              <span className="text-muted-foreground text-xs tabular-nums">
+                de {formatBRL(stat.planned)} previstos
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-muted/40 flex flex-col gap-3 border-t p-5 md:px-6">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-sm font-medium">Para onde foi a receita</h3>
+          <span className="text-muted-foreground text-xs tabular-nums">
+            Saldo operacional (receitas menos despesas):{" "}
+            <span
+              className={`font-medium whitespace-nowrap ${
+                Number(summary.operatingBalance) < 0
+                  ? "text-destructive"
+                  : "text-foreground"
+              }`}
+            >
+              {formatBRL(summary.operatingBalance)}
+            </span>
+          </span>
         </div>
 
         <div
-          className="bg-muted flex h-5 w-full gap-px overflow-hidden rounded-md"
+          className="bg-muted flex h-3 w-full gap-px overflow-hidden rounded-full"
           aria-hidden="true"
         >
           {segments.map(
@@ -108,46 +166,6 @@ export function IncomeFlow({ summary }: { summary: DashboardSummary }) {
             </div>
           ))}
         </dl>
-      </div>
-
-      <div className="bg-muted/40 grid grid-cols-1 divide-y border-t sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        {columns.map((column) => (
-          <div key={column.label} className="flex flex-col gap-1.5 p-5">
-            <span className="text-muted-foreground text-xs">
-              {column.label}
-            </span>
-            <span className="text-xl font-semibold tabular-nums">
-              {formatBRL(column.actual)}
-            </span>
-            <Meter
-              value={column.actual}
-              max={column.planned}
-              className={column.color}
-              label={`${column.label}: realizado sobre o previsto`}
-            />
-            <span className="text-muted-foreground text-xs tabular-nums">
-              de {formatBRL(column.planned)} previstos
-            </span>
-          </div>
-        ))}
-        <div className="flex flex-col gap-1.5 p-5">
-          <span className="text-muted-foreground text-xs">
-            Saldo operacional
-          </span>
-          <span
-            className={`text-xl font-semibold tabular-nums ${
-              Number(summary.operatingBalance) < 0 ? "text-destructive" : ""
-            }`}
-          >
-            {formatBRL(summary.operatingBalance)}
-          </span>
-          <span className="text-muted-foreground text-xs">
-            Receitas menos despesas. Saldo previsto do período:{" "}
-            <span className="whitespace-nowrap tabular-nums">
-              {formatBRL(summary.balancePlanned)}
-            </span>
-          </span>
-        </div>
       </div>
     </Card>
   );

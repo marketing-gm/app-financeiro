@@ -2,13 +2,11 @@ import {
   getDashboardSummary,
   getRule502030,
   getYearOverview,
-  listAlerts,
   listUpcomingPayments,
 } from "@/server/dashboard/queries";
 import { getCategorySpend } from "@/server/reports/queries";
 import { formatBRL } from "@/lib/finance/money";
 import { formatDateBR } from "@/lib/finance/labels";
-import { AlertsPanel } from "@/components/alerts-panel";
 import { Rule502030 } from "@/components/rule-50-20-30";
 import { IncomeFlow } from "./income-flow";
 import { YearBars } from "./year-bars";
@@ -27,15 +25,13 @@ export async function OverviewView({
 }) {
   // O gráfico mostra o ano inteiro em que o período escolhido termina.
   const year = Number(to.slice(0, 4));
-  const [summary, rule, categories, upcoming, alerts, yearRows] =
-    await Promise.all([
-      getDashboardSummary(workspaceId, from, to),
-      getRule502030(workspaceId, from, to),
-      getCategorySpend(workspaceId, from, to),
-      listUpcomingPayments(workspaceId, 15),
-      listAlerts(workspaceId),
-      getYearOverview(workspaceId, year),
-    ]);
+  const [summary, rule, categories, upcoming, yearRows] = await Promise.all([
+    getDashboardSummary(workspaceId, from, to),
+    getRule502030(workspaceId, from, to),
+    getCategorySpend(workspaceId, from, to),
+    listUpcomingPayments(workspaceId, 15),
+    getYearOverview(workspaceId, year),
+  ]);
 
   // O banco já devolve ordenado pelo realizado.
   const top = categories.filter((c) => Number(c.actualTotal) > 0).slice(0, 5);
@@ -55,7 +51,7 @@ export async function OverviewView({
         <Panel
           className="lg:col-span-2"
           title="Regra 50/20/30"
-          description="Cada anel mostra quanto da renda líquida realizada foi para a faixa; o anel cheio é o limite (ou o mínimo, nos aportes). Aportes incluem os feitos em projetos, que não entram no resumo acima."
+          description="Como a renda líquida realizada foi distribuída entre despesas, financiamentos e dívidas, e aportes. Aportes incluem os feitos em projetos, que não entram no resumo acima."
         >
           {rule && Number(rule.netIncome) > 0 ? (
             <Rule502030 rule={rule} />
@@ -128,8 +124,6 @@ export async function OverviewView({
             </ul>
           )}
         </Panel>
-
-        <AlertsPanel alerts={alerts} />
       </div>
     </div>
   );

@@ -32,18 +32,6 @@ export type Rule502030 = {
   investmentsStatus: "at_or_above_minimum" | "below_minimum" | "no_base";
 };
 
-export type Alert = {
-  id: string;
-  ruleKey: string;
-  severity: "info" | "attention" | "critical" | "success";
-  title: string;
-  body: string | null;
-  amount: string | null;
-  referenceDate: string;
-  actionUrl: string | null;
-  seenAt: string | null;
-};
-
 export type UpcomingPayment = {
   transactionId: string;
   description: string;
@@ -110,43 +98,6 @@ export async function getRule502030(
     investmentsStatus:
       row.investments_status as Rule502030["investmentsStatus"],
   };
-}
-
-export async function listAlerts(
-  workspaceId: string,
-  limit = 20
-): Promise<Alert[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("alerts")
-    .select(
-      "id, rule_key, severity, title, body, amount, reference_date, action_url, seen_at"
-    )
-    .eq("workspace_id", workspaceId)
-    .is("resolved_at", null)
-    .order("created_at", { ascending: false })
-    .limit(200);
-  // A ordem do enum no banco poria "success" acima de "critical".
-  const rank: Record<string, number> = {
-    critical: 0,
-    attention: 1,
-    info: 2,
-    success: 3,
-  };
-  const sorted = [...(data ?? [])].sort(
-    (a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9)
-  );
-  return sorted.slice(0, limit).map((row) => ({
-    id: row.id,
-    ruleKey: row.rule_key,
-    severity: row.severity as Alert["severity"],
-    title: row.title,
-    body: row.body,
-    amount: row.amount === null ? null : String(row.amount),
-    referenceDate: row.reference_date,
-    actionUrl: row.action_url,
-    seenAt: row.seen_at,
-  }));
 }
 
 export async function listUpcomingPayments(
