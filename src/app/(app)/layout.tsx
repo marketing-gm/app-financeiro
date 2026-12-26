@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { getSessionUser } from "@/lib/supabase/server";
 import { getActiveWorkspace } from "@/server/workspaces/queries";
+import { getOnboardingState } from "@/server/onboarding/queries";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
 
@@ -11,13 +12,21 @@ export default async function AppLayout({
   // Defesa em profundidade: o proxy já protege, mas o layout revalida.
   // Sessão e workspace em paralelo (ambos memorizados por requisição — a
   // página reaproveita o mesmo resultado sem nova consulta).
-  const [user, { active, all }] = await Promise.all([
+  const [user, { active, all }, onboarding] = await Promise.all([
     getSessionUser(),
     getActiveWorkspace(),
+    getOnboardingState(),
   ]);
 
   if (!user) {
     redirect("/login");
+  }
+
+  // Primeiro acesso de quem criou a conta: a configuração inicial é
+  // obrigatória. Quem usa o espaço de outra pessoa (convidado) não passa por
+  // ela, e quem já usava o sistema antes do onboarding nasceu concluído.
+  if (active?.role === "owner" && !onboarding.completed) {
+    redirect("/onboarding");
   }
 
   return (

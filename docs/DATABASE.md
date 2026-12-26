@@ -126,7 +126,11 @@ Catálogo de permissões por papel (defaults declarativos):
 
 ### user_preferences
 
-| user_id PK FK profiles | theme text ('light'/'dark'/'system') | privacy_mode boolean | dashboard_prefs jsonb | nylo_prefs jsonb |
+| user_id PK FK profiles | theme text ('light'/'dark'/'system') | privacy_mode boolean | dashboard_prefs jsonb | nylo_prefs jsonb | onboarding_completed_at timestamptz (nulo = onboarding pendente) | onboarding jsonb objeto (`step`, `members`, `ai`) |
+
+O onboarding (migration 0033) é por pessoa. Contas criadas antes dele foram
+marcadas como concluídas; contas novas entram com `onboarding_completed_at`
+nulo. A linha é da própria pessoa (RLS por `user_id`).
 
 ### workspace_settings
 

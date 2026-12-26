@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 import { getActiveWorkspace } from "@/server/workspaces/queries";
@@ -58,6 +59,24 @@ export default async function ConfiguracoesPage() {
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Tutorial rápido</CardTitle>
+          <CardDescription>
+            Os tipos de despesa, como lançar uma despesa e como registrar
+            investimentos, em cerca de 2 minutos.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link
+            href="/onboarding/tutorial"
+            className="text-primary text-sm underline-offset-4 hover:underline"
+          >
+            Rever o tutorial
+          </Link>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

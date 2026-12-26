@@ -19,6 +19,10 @@ const ONLY_ON_SITE: Record<string, string> = {
   archiveConversation: "conversas da própria Nylo",
   setActiveWorkspace: "cada conexão de IA é presa a um espaço",
   acceptInvitation: "quem foi convidado ainda não tem conexão",
+  saveOnboardingProgress:
+    "assistente de primeiros passos, só na tela; a IA cadastra contas, categorias e convites pelos próprios comandos",
+  completeOnboarding:
+    "a pessoa conclui a configuração inicial na tela; a IA só passa a existir depois dela",
 };
 
 const actions = readdirSync("src/server", { withFileTypes: true })

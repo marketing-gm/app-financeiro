@@ -40,3 +40,10 @@ test("rota interna protegida também redireciona", async ({ page }) => {
   await page.goto("/despesas");
   await page.waitForURL("**/login**");
 });
+
+test("onboarding e tutorial exigem login", async ({ page }) => {
+  await page.goto("/onboarding");
+  await page.waitForURL("**/login**");
+  await page.goto("/onboarding/tutorial");
+  await page.waitForURL("**/login**");
+});

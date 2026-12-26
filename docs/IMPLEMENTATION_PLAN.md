@@ -477,3 +477,32 @@ Pendências reais:
   exigindo a permissão de exportar). "Pedir resumo à Nylo" continua ao lado.
 - Mês a mês e Metas e projetos mantidos. Nenhum cálculo novo no frontend e sem
   migration.
+
+## Onboarding obrigatório do primeiro acesso (2026-12-26)
+
+- **Migration 0033**: `user_preferences.onboarding_completed_at` (nulo =
+  pendente) e `onboarding` (jsonb com passo e escolhas). Contas existentes
+  foram marcadas como concluídas; contas novas entram pendentes. Não mexe em
+  sessões nem em conexões de IA.
+- **Bloqueio**: o layout autenticado redireciona para `/onboarding` quem é
+  proprietário do espaço em uso e ainda não concluiu. Convidados não passam por
+  ele. Qualquer falha ao ler o estado conta como concluído (ninguém fica
+  trancado fora). Há um botão "Sair" como saída de emergência.
+- **Assistente** (`src/components/onboarding/`): início com o nome do espaço,
+  contas e cartões (atalhos por tipo, saldo de hoje), categorias (receitas por
+  sugestões, despesas do método), membros e IA (escolha explícita, "só eu" /
+  "agora não" valem) e tela final com o resumo. O servidor valida a conclusão
+  com as mesmas regras da tela (`stepBlockers`).
+- **UX** (pesquisa registrada na conversa): uma ideia por tela, o porquê de
+  cada pedido, padrões prontos, progresso salvo e retomada, etapa "Conta
+  criada" já concluída, estado nunca só por cor, foco movido para o título a
+  cada etapa, anúncio por leitor de tela, animações desligadas com
+  `prefers-reduced-motion`, barra de ações fixa no celular.
+- **Tutorial** pulável em `/onboarding/tutorial` (três lições: tipos de
+  despesa, como lançar uma despesa, investimentos e aportes), com atalho para
+  rever em Configurações. Ilustrações são desenhos, não a tela real.
+- **Testes**: unidade (`src/lib/onboarding.test.ts`), banco
+  (`tests/rls/rls-phase24.test.ts`) e E2E (rotas exigem login).
+- **Pendências reais**: não há tour que aponta para a tela de verdade nem
+  checklist persistente no Dashboard; o fluxo logado completo (cadastro até o
+  Dashboard) não foi percorrido em ambiente com Supabase real.

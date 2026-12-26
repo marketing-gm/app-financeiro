@@ -347,6 +347,26 @@ essenciais, preferências do Dashboard. Membros: convidar, listar, permissões,
 revogar, último acesso. Nylo: histórico on/off, limite de uso, retenção,
 preferências, tom das respostas, dados utilizáveis.
 
+### 16.1 Onboarding do primeiro acesso
+
+Quem cria uma conta passa, no primeiro login, por um assistente obrigatório de
+configuração antes de usar o sistema (`/onboarding`, tela cheia, sem o menu):
+
+1. **Início**: boas-vindas e o nome do espaço.
+2. **Contas e cartões**: ao menos uma conta (obrigatório); cartão é opcional.
+3. **Categorias**: ao menos uma de receita e uma de despesa (as de despesa do
+   método já vêm prontas).
+4. **Membros e acessos**: escolha explícita entre "só eu" e "convidar".
+5. **Assistente de IA**: escolha explícita entre conectar agora e deixar para
+   depois (conexão nunca é exigida).
+6. **Pronto**: resumo e a escolha entre o tutorial rápido e o Dashboard.
+
+O progresso é salvo a cada passo (retoma de onde parou) e o servidor valida a
+conclusão. O **tutorial** (tipos de despesa, como lançar despesa, investimentos
+e aportes) é opcional, pulável e pode ser revisto em Configurações. O
+onboarding vale só para quem é proprietário do espaço em uso e ainda não
+concluiu; convidados e contas anteriores à funcionalidade não passam por ele.
+
 ## 17. Não fazer (restrições permanentes)
 
 Ver `CLAUDE.md` — regras invioláveis. Resumo: sem localStorage como banco;
