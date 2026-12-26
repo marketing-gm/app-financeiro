@@ -6,6 +6,7 @@ import { ArrowDownWideNarrow, ArrowUpWideNarrow } from "lucide-react";
 import type { CategorySpendRow } from "@/server/reports/queries";
 import { decimalToCents, formatBRL, formatCentsBRL } from "@/lib/finance/money";
 import { Button } from "@/components/ui/button";
+import { Meter } from "./panel";
 
 type SortKey = "name" | "planned" | "actual" | "diff";
 
@@ -45,6 +46,13 @@ export function CategoryTable({ rows }: { rows: CategorySpendRow[] }) {
     }
   }
 
+  // Só para desenhar a barra: a maior categoria realizada fecha a escala.
+  const biggest = rows.reduce(
+    (max, row) =>
+      Number(row.actualTotal) > Number(max) ? row.actualTotal : max,
+    "0"
+  );
+
   const SortIcon = descending ? ArrowDownWideNarrow : ArrowUpWideNarrow;
 
   const header = (key: SortKey, label: string, align = "text-right") => (
@@ -80,7 +88,17 @@ export function CategoryTable({ rows }: { rows: CategorySpendRow[] }) {
               decimalToCents(row.plannedTotal);
             return (
               <tr key={row.categoryId} className="border-b last:border-0">
-                <td className="py-2 pr-4">{row.categoryName}</td>
+                <td className="min-w-40 py-2.5 pr-4">
+                  <div className="flex flex-col gap-1.5">
+                    <span>{row.categoryName}</span>
+                    <Meter
+                      value={row.actualTotal}
+                      max={biggest}
+                      className="bg-flow-expense"
+                      label={`${row.categoryName} em relação à maior categoria`}
+                    />
+                  </div>
+                </td>
                 <td className="py-2 text-right tabular-nums">
                   {formatBRL(row.plannedTotal)}
                 </td>

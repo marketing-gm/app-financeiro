@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 import {
   getCategorySpend,
@@ -25,7 +25,7 @@ import { Card } from "@/components/ui/card";
 import { NyloChart } from "@/app/(app)/nylo/nylo-chart";
 import { CategoryTable } from "./category-table";
 import { Meter, Panel } from "./panel";
-import { PrintButton } from "./print-button";
+import { ExportMenu } from "./export-menu";
 
 // Progresso da meta exibido sob o número correspondente.
 function GoalReflection({ goal }: { goal: GoalProgress }) {
@@ -45,14 +45,6 @@ function GoalReflection({ goal }: { goal: GoalProgress }) {
         <span className="tabular-nums">{formatBRL(goal.targetValue)}</span>
       </span>
     </div>
-  );
-}
-
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <h2 className="text-muted-foreground mt-2 text-xs font-semibold tracking-wide uppercase">
-      {children}
-    </h2>
   );
 }
 
@@ -109,23 +101,11 @@ export async function ReportsView({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap justify-end gap-2 print:hidden">
-        {canExport && (
-          <>
-            <Button size="sm" variant="outline" asChild>
-              <a href={csv("categorias")}>
-                <Download />
-                CSV categorias
-              </a>
-            </Button>
-            <Button size="sm" variant="outline" asChild>
-              <a href={csv("mensal")}>
-                <Download />
-                CSV mensal
-              </a>
-            </Button>
-          </>
-        )}
-        <PrintButton />
+        <ExportMenu
+          canExport={canExport}
+          categoriesHref={csv("categorias")}
+          monthlyHref={csv("mensal")}
+        />
         <Button size="sm" variant="outline" asChild>
           <Link href="/nylo">
             <Sparkles />
@@ -134,93 +114,117 @@ export async function ReportsView({
         </Button>
       </div>
 
-      <SectionTitle>Patrimônio</SectionTitle>
-      <Card className="grid grid-cols-1 gap-0 divide-y py-0 md:grid-cols-3 md:divide-x md:divide-y-0">
-        <div className="flex flex-col gap-2 p-5">
-          <span className="text-muted-foreground text-xs">
-            Patrimônio líquido hoje
-          </span>
-          <span className="text-3xl font-semibold tracking-tight tabular-nums">
-            {netWorth ? formatBRL(netWorth.netWorth) : "—"}
-          </span>
-          {netWorth && (
-            <span className="text-muted-foreground text-xs">
-              <span className="tabular-nums">
-                {formatBRL(netWorth.grossWorth)}
-              </span>{" "}
-              em bens, menos{" "}
-              <span className="tabular-nums">
-                {formatBRL(netWorth.totalLiabilities)}
-              </span>{" "}
-              em dívidas
-            </span>
-          )}
-          {netWorthGoal && <GoalReflection goal={netWorthGoal} />}
-        </div>
-        <div className="flex flex-col gap-2 p-5">
-          <span className="text-muted-foreground text-xs">Total investido</span>
-          <span className="text-3xl font-semibold tracking-tight tabular-nums">
-            {netWorth ? formatBRL(netWorth.investmentsTotal) : "—"}
-          </span>
-          {investedGoal && <GoalReflection goal={investedGoal} />}
-        </div>
-        <div className="flex flex-col gap-2 p-5">
-          <span className="text-muted-foreground text-xs">
-            Rendimento no período
-          </span>
-          <span
-            className={`text-3xl font-semibold tracking-tight tabular-nums ${
-              yieldCents < 0n ? "text-destructive" : "text-success"
-            }`}
-          >
-            {yieldCents > 0n ? "+" : ""}
-            {formatCentsBRL(yieldCents)}
-          </span>
-        </div>
-      </Card>
+      <Card className="gap-0 overflow-hidden py-0">
+        <div className="grid grid-cols-1 gap-6 p-5 md:p-6 lg:grid-cols-5 lg:gap-8">
+          <div className="flex flex-col justify-center gap-1 lg:col-span-2">
+            <h2 className="text-muted-foreground text-sm">
+              Patrimônio líquido hoje
+            </h2>
+            <p className="text-4xl font-semibold tracking-tight tabular-nums md:text-5xl">
+              {netWorth ? formatBRL(netWorth.netWorth) : "—"}
+            </p>
+            {netWorth && (
+              <p className="text-muted-foreground text-xs">
+                <span className="tabular-nums">
+                  {formatBRL(netWorth.grossWorth)}
+                </span>{" "}
+                em bens, menos{" "}
+                <span className="tabular-nums">
+                  {formatBRL(netWorth.totalLiabilities)}
+                </span>{" "}
+                em dívidas
+              </p>
+            )}
+            {netWorthGoal && <GoalReflection goal={netWorthGoal} />}
+          </div>
 
-      {wealthChart && (
-        <Panel
-          title="Crescimento do patrimônio e investimentos"
-          href="/patrimonio"
-          linkLabel="Ver patrimônio"
-        >
-          <NyloChart chart={wealthChart} bare />
-        </Panel>
-      )}
-
-      <SectionTitle>No período</SectionTitle>
-      {incomes && (
-        <Card className="grid grid-cols-1 gap-0 divide-y py-0 md:grid-cols-3 md:divide-x md:divide-y-0">
-          {[
-            { label: "Receita bruta", value: incomes.grossActual },
-            { label: "Descontos", value: incomes.deductionsActual },
-            {
-              label: "Receita líquida",
-              value: incomes.netActual,
-              note: `Previsto: ${formatBRL(incomes.netPlanned)}`,
-            },
-          ].map((item) => (
-            <div key={item.label} className="flex flex-col gap-1 p-5">
-              <span className="text-muted-foreground text-xs">
-                {item.label} (recebido)
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-3">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-muted-foreground text-sm">
+                Total investido
               </span>
               <span className="text-2xl font-semibold tabular-nums">
-                {formatBRL(item.value)}
+                {netWorth ? formatBRL(netWorth.investmentsTotal) : "—"}
               </span>
-              {item.note && (
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {item.note}
-                </span>
-              )}
+              {investedGoal && <GoalReflection goal={investedGoal} />}
             </div>
-          ))}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-muted-foreground text-sm">
+                Rendimento no período
+              </span>
+              <span
+                className={`text-2xl font-semibold tabular-nums ${
+                  yieldCents < 0n ? "text-destructive" : "text-success"
+                }`}
+              >
+                {yieldCents > 0n ? "+" : ""}
+                {formatCentsBRL(yieldCents)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {wealthChart && (
+          <div className="bg-muted/40 flex flex-col gap-2 border-t p-5 md:px-6">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-sm font-medium">
+                Crescimento do patrimônio e dos investimentos
+              </h3>
+              <Link
+                href="/patrimonio"
+                className="text-primary text-sm underline-offset-4 hover:underline print:hidden"
+              >
+                Ver patrimônio
+              </Link>
+            </div>
+            <NyloChart chart={wealthChart} bare />
+          </div>
+        )}
+      </Card>
+
+      {incomes && (
+        <Card className="grid grid-cols-1 gap-0 divide-y py-0 md:grid-cols-3 md:divide-x md:divide-y-0">
+          <div className="flex flex-col gap-1.5 p-5 md:p-6">
+            <span className="text-muted-foreground text-sm">
+              Receita líquida recebida
+            </span>
+            <span className="text-3xl font-semibold tracking-tight tabular-nums">
+              {formatBRL(incomes.netActual)}
+            </span>
+            <Meter
+              value={incomes.netActual}
+              max={incomes.netPlanned}
+              className="bg-success"
+              label="Receita líquida: realizado sobre o previsto"
+            />
+            <span className="text-muted-foreground text-xs tabular-nums">
+              de {formatBRL(incomes.netPlanned)} previstos
+            </span>
+          </div>
+          <div className="flex flex-col gap-1.5 p-5 md:p-6">
+            <span className="text-muted-foreground text-sm">Receita bruta</span>
+            <span className="text-2xl font-semibold tabular-nums">
+              {formatBRL(incomes.grossActual)}
+            </span>
+            <span className="text-muted-foreground text-xs tabular-nums">
+              de {formatBRL(incomes.grossPlanned)} previstos
+            </span>
+          </div>
+          <div className="flex flex-col gap-1.5 p-5 md:p-6">
+            <span className="text-muted-foreground text-sm">Descontos</span>
+            <span className="text-2xl font-semibold tabular-nums">
+              {formatBRL(incomes.deductionsActual)}
+            </span>
+            <span className="text-muted-foreground text-xs tabular-nums">
+              de {formatBRL(incomes.deductionsPlanned)} previstos
+            </span>
+          </div>
         </Card>
       )}
 
       <Panel
         title="Despesas por categoria"
-        description="Inclui financiamentos. Diferença é realizado menos previsto. Clique nos cabeçalhos para ordenar."
+        description="Inclui financiamentos. Clique nos cabeçalhos para ordenar."
       >
         {categories.length === 0 ? (
           <p className="text-muted-foreground text-sm">
@@ -284,7 +288,6 @@ export async function ReportsView({
         </Panel>
       )}
 
-      <SectionTitle>Metas e projetos</SectionTitle>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel
           title="Metas em andamento"

@@ -461,3 +461,19 @@ Pendências reais:
   Um ponto no funil avisa que o período não é o mês atual. Novo componente
   `ui/popover` (dependência `@radix-ui/react-popover`).
 - Sem migration nova.
+
+## Dashboard: Relatórios refeito no estilo do Resumo (2026-12-26)
+
+- Cabeçalhos em maiúsculas (Patrimônio / No período / Metas e projetos) saíram;
+  cada bloco agora é um card com o próprio título.
+- **Patrimônio** virou um card só: patrimônio líquido em destaque, total
+  investido e rendimento do período ao lado e, numa faixa embaixo, o gráfico de
+  crescimento.
+- **Receita do período**: receita líquida (com barra contra o previsto), bruta e
+  descontos, cada uma com o previsto.
+- **Despesas por categoria** ganhou uma barra sob cada nome, comparando com a
+  maior categoria; continua ordenável.
+- **Exportar**: os botões de CSV e Imprimir viraram um menu só (os CSV seguem
+  exigindo a permissão de exportar). "Pedir resumo à Nylo" continua ao lado.
+- Mês a mês e Metas e projetos mantidos. Nenhum cálculo novo no frontend e sem
+  migration.
