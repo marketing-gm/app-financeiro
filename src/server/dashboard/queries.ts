@@ -219,3 +219,30 @@ export async function getWealthEvolutionChart(
     points,
   };
 }
+
+export type YearMonthRow = {
+  // "AAAA-MM"
+  month: string;
+  income: string;
+  outflows: string;
+  freeCash: string;
+};
+
+// Os 12 meses do ano (meses sem lançamento voltam zerados). A conta vem do
+// banco, com os mesmos filtros do resumo do período.
+export async function getYearOverview(
+  workspaceId: string,
+  year: number
+): Promise<YearMonthRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("year_overview", {
+    p_workspace: workspaceId,
+    p_year: year,
+  });
+  return ((data as Record<string, unknown>[] | null) ?? []).map((row) => ({
+    month: String(row.month).slice(0, 7),
+    income: String(row.income_actual),
+    outflows: String(row.outflows_actual),
+    freeCash: String(row.free_cash),
+  }));
+}

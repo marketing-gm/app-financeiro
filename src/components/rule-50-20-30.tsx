@@ -3,22 +3,80 @@ import { formatBRL } from "@/lib/finance/money";
 
 type Tone = "ok" | "warn" | "bad";
 
-const TONE_CLASS: Record<Tone, string> = {
-  ok: "text-muted-foreground",
-  warn: "text-amber-700 dark:text-amber-500",
-  bad: "text-destructive font-medium",
+const PILL_CLASS: Record<Tone, string> = {
+  ok: "bg-success/15 text-success",
+  warn: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  bad: "bg-destructive/15 text-destructive",
 };
 
-// Um medidor por faixa, com a marca do limite. Os status vêm do banco.
-// Regra do 100%: exatamente no limite = atingido; só acima = ultrapassado.
+const RADIUS = 44;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+// Anel de progresso: o círculo inteiro é a meta da faixa (50%, 20% ou 30%).
+// Anel completo = limite atingido (ou mínimo cumprido); só passar do limite
+// pinta de vermelho. O desenho é só visual; os status vêm do banco.
+function Ring({
+  pct,
+  target,
+  stroke,
+  over,
+  label,
+}: {
+  pct: number;
+  target: number;
+  stroke: string;
+  over: boolean;
+  label: string;
+}) {
+  const fraction = Math.max(0, Math.min(1, pct / target));
+  return (
+    <div className="relative aspect-square w-full max-w-32 shrink-0">
+      <svg
+        viewBox="0 0 100 100"
+        className="size-full -rotate-90"
+        role="img"
+        aria-label={label}
+      >
+        <circle
+          cx="50"
+          cy="50"
+          r={RADIUS}
+          fill="none"
+          strokeWidth="9"
+          className="stroke-muted"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r={RADIUS}
+          fill="none"
+          strokeWidth="9"
+          strokeLinecap="round"
+          strokeDasharray={`${fraction * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+          className={over ? "stroke-destructive" : stroke}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-xl leading-none font-semibold tabular-nums">
+          {pct.toLocaleString("pt-BR")}%
+        </span>
+        <span className="text-muted-foreground mt-1 text-[11px]">da renda</span>
+      </div>
+    </div>
+  );
+}
+
+// Três anéis, um por faixa da regra. Regra do 100%: exatamente no limite =
+// atingido; só acima = ultrapassado.
 export function Rule502030({ rule }: { rule: Rule502030 }) {
-  const rows = [
+  const items = [
     {
       label: "Despesas",
+      hint: "Limite de 50%",
       target: 50,
       amount: rule.expenses,
       pct: rule.pctExpenses,
-      color: "bg-flow-expense",
+      stroke: "stroke-flow-expense",
       status:
         rule.expensesStatus === "above"
           ? "Ultrapassou o limite de 50%"
@@ -29,10 +87,11 @@ export function Rule502030({ rule }: { rule: Rule502030 }) {
     },
     {
       label: "Financiamentos e dívidas",
+      hint: "Limite de 20%",
       target: 20,
       amount: rule.financing,
       pct: rule.pctFinancing,
-      color: "bg-flow-financing",
+      stroke: "stroke-flow-financing",
       status:
         rule.financingStatus === "above"
           ? "Ultrapassou o limite de 20%"
@@ -43,10 +102,11 @@ export function Rule502030({ rule }: { rule: Rule502030 }) {
     },
     {
       label: "Aportes e investimentos",
+      hint: "Mínimo de 30%",
       target: 30,
       amount: rule.investments,
       pct: rule.pctInvestments,
-      color: "bg-flow-invest",
+      stroke: "stroke-flow-invest",
       status:
         rule.investmentsStatus === "at_or_above_minimum"
           ? "Mínimo de 30% cumprido"
@@ -58,35 +118,30 @@ export function Rule502030({ rule }: { rule: Rule502030 }) {
   ];
 
   return (
-    <ul className="flex flex-col gap-5">
-      {rows.map((row) => {
-        const pct = Number(row.pct ?? 0);
+    <ul className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+      {items.map((item) => {
+        const pct = Number(item.pct ?? 0);
         return (
-          <li key={row.label} className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-2 text-sm">
-              <span className="font-medium">{row.label}</span>
-              <span className="text-base font-semibold">
-                {pct.toLocaleString("pt-BR")}%
+          <li key={item.label} className="flex flex-col items-center gap-3">
+            <Ring
+              pct={pct}
+              target={item.target}
+              stroke={item.stroke}
+              over={item.tone === "bad"}
+              label={`${item.label}: ${pct.toLocaleString("pt-BR")}% da renda. ${item.hint}.`}
+            />
+            <div className="flex flex-col items-center gap-1 text-center">
+              <span className="text-sm font-medium">{item.label}</span>
+              <span className="text-base font-semibold tabular-nums">
+                {formatBRL(item.amount)}
               </span>
+              <span className="text-muted-foreground text-xs">{item.hint}</span>
             </div>
-            <div className="relative" aria-hidden="true">
-              <div className="bg-muted h-2.5 overflow-hidden rounded-full">
-                <div
-                  className={`${row.color} h-full`}
-                  style={{ width: `${Math.min(100, pct)}%` }}
-                />
-              </div>
-              <span
-                className="bg-foreground absolute -top-1 h-4.5 w-0.5 rounded-full"
-                style={{ left: `${row.target}%` }}
-              />
-            </div>
-            <div className="flex flex-wrap justify-between gap-x-2 text-xs">
-              <span className={TONE_CLASS[row.tone]}>{row.status}</span>
-              <span className="text-muted-foreground tabular-nums">
-                {formatBRL(row.amount)}
-              </span>
-            </div>
+            <span
+              className={`rounded-full px-2.5 py-1 text-xs font-medium ${PILL_CLASS[item.tone]}`}
+            >
+              {item.status}
+            </span>
           </li>
         );
       })}

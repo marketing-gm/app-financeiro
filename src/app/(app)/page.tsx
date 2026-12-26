@@ -7,8 +7,7 @@ import { cn } from "@/lib/utils";
 import { PrivacyToggle } from "@/components/privacy-toggle";
 import { PeriodBar } from "@/components/dashboard/period-bar";
 import { OverviewView } from "@/components/dashboard/overview-view";
-import { AnalysisView } from "@/components/dashboard/analysis-view";
-import { WealthView } from "@/components/dashboard/wealth-view";
+import { ReportsView } from "@/components/dashboard/reports-view";
 import { currentMonthISO } from "@/lib/finance/today";
 import { resolvePermission } from "@/lib/permissions";
 
@@ -17,7 +16,6 @@ export const metadata: Metadata = { title: "Dashboard" };
 const VIEWS = [
   { key: "resumo", label: "Resumo" },
   { key: "relatorios", label: "Relatórios" },
-  { key: "patrimonio", label: "Patrimônio e metas" },
 ] as const;
 
 export default async function DashboardPage({
@@ -33,7 +31,9 @@ export default async function DashboardPage({
   const params = await searchParams;
   const currentMonth = currentMonthISO();
   const { de, ate } = resolvePeriod(params, currentMonth);
-  const view = VIEWS.find((v) => v.key === params.visao)?.key ?? "resumo";
+  // "patrimonio" era uma aba própria; hoje está dentro de Relatórios.
+  const requested = params.visao === "patrimonio" ? "relatorios" : params.visao;
+  const view = VIEWS.find((v) => v.key === requested)?.key ?? "resumo";
 
   const { active } = await getActiveWorkspace();
   if (!active) return null;
@@ -89,7 +89,7 @@ export default async function DashboardPage({
         <OverviewView {...range} analysisHref={href("relatorios")} />
       )}
       {view === "relatorios" && (
-        <AnalysisView
+        <ReportsView
           workspaceId={active.id}
           de={de}
           ate={ate}
@@ -100,7 +100,6 @@ export default async function DashboardPage({
           )}
         />
       )}
-      {view === "patrimonio" && <WealthView {...range} />}
     </div>
   );
 }

@@ -86,6 +86,47 @@ describe.skipIf(!databaseUrl)("Relatórios (Fase 12)", () => {
     await pool?.end();
   });
 
+  it("visão do ano devolve os 12 meses e bate com a série mensal", async () => {
+    await withUser(owner, async (c) => {
+      const insert = (nature: string, amount: string, month: string) =>
+        c.query(
+          `insert into transactions (workspace_id, nature, description,
+             actual_amount, competence_month, realized_date, status, created_by)
+           values ($1, $2, 'F12 ano', $3, $4, $4, 'realized', $5)`,
+          [owner.workspaceId, nature, amount, month, owner.id]
+        );
+      await insert("income", "5000.00", "2037-03-01");
+      await insert("consumer_expense", "1200.00", "2037-03-01");
+      await insert("investment_contribution", "800.00", "2037-03-01");
+      await insert("consumer_expense", "300.00", "2037-07-01");
+
+      const { rows } = await c.query(`select * from year_overview($1, 2037)`, [
+        owner.workspaceId,
+      ]);
+      expect(rows).toHaveLength(12);
+      expect(rows[0].income_actual).toBe("0.00");
+      expect(rows[2].income_actual).toBe("5000.00");
+      expect(rows[2].outflows_actual).toBe("2000.00");
+      expect(rows[2].free_cash).toBe("3000.00");
+      expect(rows[6].free_cash).toBe("-300.00");
+
+      const series = await c.query(
+        `select * from monthly_series($1, '2037-03-01', '2037-03-01')`,
+        [owner.workspaceId]
+      );
+      expect(series.rows[0].free_cash).toBe(rows[2].free_cash);
+    });
+  });
+
+  it("visão do ano não mostra nada a quem não é membro", async () => {
+    await withUser(stranger, async (c) => {
+      const { rows } = await c.query(`select * from year_overview($1, 2037)`, [
+        owner.workspaceId,
+      ]);
+      expect(rows).toHaveLength(0);
+    });
+  });
+
   it("série mensal agrupa por competência e bate com o resumo do período", async () => {
     await withUser(owner, async (c) => {
       const insert = (

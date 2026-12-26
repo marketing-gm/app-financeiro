@@ -419,3 +419,21 @@ Pendências reais:
 - O cadastro de dívida explica o efeito da finalidade escolhida nos 20%
   (`PURPOSE_HINTS`) e cada dívida mostra "entra nos 20%" / "fora dos 20%".
 - O manual da Nylo ganhou o mesmo esclarecimento.
+
+## Dashboard: gráfico do ano, Relatórios unificado e nova regra 50/20/30 (2026-12-25)
+
+- **Resumo:** logo abaixo do primeiro card, gráfico de barras com Receita,
+  Despesa e Sobrou nos 12 meses do ano em que o período escolhido termina. A
+  conta vem do banco (migration 0032, função `year_overview`, mesmos filtros do
+  resumo do período; "Despesa" soma despesas, financiamentos, dívidas e
+  aportes, como o card "Saídas"). Meses sem lançamento voltam zerados.
+- **Regra 50/20/30:** três anéis (um por faixa) no lugar das barras; anel cheio
+  = limite atingido (ou mínimo cumprido); vermelho só acima do limite. Os
+  status continuam vindo do banco e a Regra do 100% não mudou.
+- **Relatórios** refeito em uma página só (`ReportsView`): patrimônio, números
+  do período (receita bruta/descontos/líquida, categorias, mês a mês) e metas e
+  projetos. A aba "Patrimônio e metas" foi incorporada; o endereço antigo
+  `?visao=patrimonio` abre Relatórios. A coluna "Caixa livre" passou a se
+  chamar "Sobrou", como no resumo. Saiu o gráfico de evolução mensal (o do ano
+  no Resumo o substitui) e a tabela receitas previsto × realizado virou três
+  números.

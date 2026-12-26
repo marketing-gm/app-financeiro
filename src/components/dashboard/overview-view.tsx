@@ -1,6 +1,7 @@
 import {
   getDashboardSummary,
   getRule502030,
+  getYearOverview,
   listAlerts,
   listUpcomingPayments,
 } from "@/server/dashboard/queries";
@@ -10,6 +11,7 @@ import { formatDateBR } from "@/lib/finance/labels";
 import { AlertsPanel } from "@/components/alerts-panel";
 import { Rule502030 } from "@/components/rule-50-20-30";
 import { IncomeFlow } from "./income-flow";
+import { YearBars } from "./year-bars";
 import { Meter, Panel } from "./panel";
 
 export async function OverviewView({
@@ -23,13 +25,17 @@ export async function OverviewView({
   to: string;
   analysisHref: string;
 }) {
-  const [summary, rule, categories, upcoming, alerts] = await Promise.all([
-    getDashboardSummary(workspaceId, from, to),
-    getRule502030(workspaceId, from, to),
-    getCategorySpend(workspaceId, from, to),
-    listUpcomingPayments(workspaceId, 15),
-    listAlerts(workspaceId),
-  ]);
+  // O gráfico mostra o ano inteiro em que o período escolhido termina.
+  const year = Number(to.slice(0, 4));
+  const [summary, rule, categories, upcoming, alerts, yearRows] =
+    await Promise.all([
+      getDashboardSummary(workspaceId, from, to),
+      getRule502030(workspaceId, from, to),
+      getCategorySpend(workspaceId, from, to),
+      listUpcomingPayments(workspaceId, 15),
+      listAlerts(workspaceId),
+      getYearOverview(workspaceId, year),
+    ]);
 
   // O banco já devolve ordenado pelo realizado.
   const top = categories.filter((c) => Number(c.actualTotal) > 0).slice(0, 5);
@@ -38,10 +44,18 @@ export async function OverviewView({
     <div className="flex flex-col gap-4">
       {summary && <IncomeFlow summary={summary} />}
 
+      <Panel
+        title={`Ano de ${year}, mês a mês`}
+        description="Receita recebida, despesa paga e o que sobrou em cada mês, independente do período escolhido. Despesa inclui financiamentos, dívidas e aportes."
+      >
+        <YearBars rows={yearRows} />
+      </Panel>
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel
+          className="lg:col-span-2"
           title="Regra 50/20/30"
-          description="Percentual da renda líquida realizada; o traço marca o limite. Aportes incluem os feitos em projetos, que não entram no resumo acima."
+          description="Cada anel mostra quanto da renda líquida realizada foi para a faixa; o anel cheio é o limite (ou o mínimo, nos aportes). Aportes incluem os feitos em projetos, que não entram no resumo acima."
         >
           {rule && Number(rule.netIncome) > 0 ? (
             <Rule502030 rule={rule} />

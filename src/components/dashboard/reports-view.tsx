@@ -1,20 +1,31 @@
 import Link from "next/link";
+import { Download, Sparkles } from "lucide-react";
 
+import {
+  getCategorySpend,
+  getIncomeStatement,
+  getMonthlySeries,
+} from "@/server/reports/queries";
 import { getWealthEvolutionChart } from "@/server/dashboard/queries";
 import { getNetWorth } from "@/server/assets/queries";
 import { getYieldTotal } from "@/server/investments/queries";
 import { listGoalProgress } from "@/server/goals/queries";
 import { getProjectFinancials, listProjects } from "@/server/projects/queries";
 import { decimalToCents, formatBRL, formatCentsBRL } from "@/lib/finance/money";
+import { formatMonthBR } from "@/lib/finance/labels";
 import {
   GOAL_STATUS_LABELS,
   GOAL_STATUS_VARIANTS,
   type GoalProgress,
 } from "@/lib/finance/goals";
+import type { Period } from "@/lib/finance/period";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { NyloChart } from "@/app/(app)/nylo/nylo-chart";
+import { CategoryTable } from "./category-table";
 import { Meter, Panel } from "./panel";
+import { PrintButton } from "./print-button";
 
 // Progresso da meta exibido sob o número correspondente.
 function GoalReflection({ goal }: { goal: GoalProgress }) {
@@ -37,24 +48,45 @@ function GoalReflection({ goal }: { goal: GoalProgress }) {
   );
 }
 
-export async function WealthView({
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <h2 className="text-muted-foreground mt-2 text-xs font-semibold tracking-wide uppercase">
+      {children}
+    </h2>
+  );
+}
+
+// Relatórios em uma página só: patrimônio, números do período, metas e
+// projetos. Tudo vem do banco; aqui só se apresenta.
+export async function ReportsView({
   workspaceId,
-  from,
-  to,
-}: {
-  workspaceId: string;
-  from: string;
-  to: string;
-}) {
-  const [netWorth, yieldTotal, chart, goals, projects, projectFin] =
-    await Promise.all([
-      getNetWorth(workspaceId),
-      getYieldTotal(workspaceId, from, to),
-      getWealthEvolutionChart(workspaceId),
-      listGoalProgress(workspaceId),
-      listProjects(workspaceId),
-      getProjectFinancials(workspaceId),
-    ]);
+  de,
+  ate,
+  canExport,
+}: Period & { workspaceId: string; canExport: boolean }) {
+  const from = `${de}-01`;
+  const to = `${ate}-01`;
+  const [
+    netWorth,
+    yieldTotal,
+    wealthChart,
+    goals,
+    projects,
+    projectFin,
+    incomes,
+    categories,
+    series,
+  ] = await Promise.all([
+    getNetWorth(workspaceId),
+    getYieldTotal(workspaceId, from, to),
+    getWealthEvolutionChart(workspaceId),
+    listGoalProgress(workspaceId),
+    listProjects(workspaceId),
+    getProjectFinancials(workspaceId),
+    getIncomeStatement(workspaceId, from, to),
+    getCategorySpend(workspaceId, from, to),
+    getMonthlySeries(workspaceId, from, to),
+  ]);
 
   const netWorthGoal = goals.find(
     (g) => g.type === "net_worth" && g.status !== "expired"
@@ -69,11 +101,40 @@ export async function WealthView({
   const activeProjects = projects
     .filter((p) => !["canceled", "completed"].includes(p.status))
     .slice(0, 5);
-
   const yieldCents = decimalToCents(yieldTotal);
+
+  const csv = (tipo: string) =>
+    `/api/relatorios/csv?de=${de}&ate=${ate}&tipo=${tipo}`;
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap justify-end gap-2 print:hidden">
+        {canExport && (
+          <>
+            <Button size="sm" variant="outline" asChild>
+              <a href={csv("categorias")}>
+                <Download />
+                CSV categorias
+              </a>
+            </Button>
+            <Button size="sm" variant="outline" asChild>
+              <a href={csv("mensal")}>
+                <Download />
+                CSV mensal
+              </a>
+            </Button>
+          </>
+        )}
+        <PrintButton />
+        <Button size="sm" variant="outline" asChild>
+          <Link href="/nylo">
+            <Sparkles />
+            Pedir resumo à Nylo
+          </Link>
+        </Button>
+      </div>
+
+      <SectionTitle>Patrimônio</SectionTitle>
       <Card className="grid grid-cols-1 gap-0 divide-y py-0 md:grid-cols-3 md:divide-x md:divide-y-0">
         <div className="flex flex-col gap-2 p-5">
           <span className="text-muted-foreground text-xs">
@@ -118,16 +179,112 @@ export async function WealthView({
         </div>
       </Card>
 
-      {chart && (
+      {wealthChart && (
         <Panel
           title="Crescimento do patrimônio e investimentos"
           href="/patrimonio"
           linkLabel="Ver patrimônio"
         >
-          <NyloChart chart={chart} bare />
+          <NyloChart chart={wealthChart} bare />
         </Panel>
       )}
 
+      <SectionTitle>No período</SectionTitle>
+      {incomes && (
+        <Card className="grid grid-cols-1 gap-0 divide-y py-0 md:grid-cols-3 md:divide-x md:divide-y-0">
+          {[
+            { label: "Receita bruta", value: incomes.grossActual },
+            { label: "Descontos", value: incomes.deductionsActual },
+            {
+              label: "Receita líquida",
+              value: incomes.netActual,
+              note: `Previsto: ${formatBRL(incomes.netPlanned)}`,
+            },
+          ].map((item) => (
+            <div key={item.label} className="flex flex-col gap-1 p-5">
+              <span className="text-muted-foreground text-xs">
+                {item.label} (recebido)
+              </span>
+              <span className="text-2xl font-semibold tabular-nums">
+                {formatBRL(item.value)}
+              </span>
+              {item.note && (
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {item.note}
+                </span>
+              )}
+            </div>
+          ))}
+        </Card>
+      )}
+
+      <Panel
+        title="Despesas por categoria"
+        description="Inclui financiamentos. Diferença é realizado menos previsto. Clique nos cabeçalhos para ordenar."
+      >
+        {categories.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            Nenhuma despesa categorizada no período.
+          </p>
+        ) : (
+          <CategoryTable rows={categories} />
+        )}
+      </Panel>
+
+      {series.length > 0 && (
+        <Panel title="Mês a mês" description="Valores realizados.">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm whitespace-nowrap">
+              <thead>
+                <tr className="text-muted-foreground border-b text-right text-xs">
+                  <th className="py-2 pr-4 text-left font-medium">Mês</th>
+                  <th className="py-2 pl-4 font-medium">Receita líquida</th>
+                  <th className="py-2 pl-4 font-medium">Despesas</th>
+                  <th className="py-2 pl-4 font-medium">Financiamentos</th>
+                  <th className="py-2 pl-4 font-medium">Aportes</th>
+                  <th className="py-2 pl-4 font-medium">Dívidas</th>
+                  <th className="py-2 pl-4 font-medium">Sobrou</th>
+                </tr>
+              </thead>
+              <tbody>
+                {series.map((row) => (
+                  <tr key={row.month} className="border-b last:border-0">
+                    <th
+                      scope="row"
+                      className="py-2 pr-4 text-left font-normal first-letter:uppercase"
+                    >
+                      {formatMonthBR(row.month)}
+                    </th>
+                    {[
+                      row.netIncomeActual,
+                      row.expensesActual,
+                      row.financingActual,
+                      row.contributionsActual,
+                      row.debtPaymentsActual,
+                    ].map((value, index) => (
+                      <td
+                        key={index}
+                        className="py-2 pl-4 text-right tabular-nums"
+                      >
+                        {formatBRL(value)}
+                      </td>
+                    ))}
+                    <td
+                      className={`py-2 pl-4 text-right font-medium tabular-nums ${
+                        Number(row.freeCash) < 0 ? "text-destructive" : ""
+                      }`}
+                    >
+                      {formatBRL(row.freeCash)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
+
+      <SectionTitle>Metas e projetos</SectionTitle>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel
           title="Metas em andamento"
