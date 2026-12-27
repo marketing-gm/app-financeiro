@@ -20,6 +20,9 @@ PGBIN="${PGBIN:-/usr/lib/postgresql/16/bin}"
 WORKDIR="${RLS_PG_DIR:-/tmp/dominio-rls-pg}"
 PGDATA="$WORKDIR/data"
 PORT="${RLS_PG_PORT:-54329}"
+# O sistema conta "hoje" no fuso de Recife; o banco do teste usa o mesmo fuso
+# para o resultado não depender do relógio nem do fuso da máquina.
+PGTZ_TEST="${RLS_PG_TZ:-America/Recife}"
 DBNAME=dominio_rls_test
 DBUSER=postgres
 
@@ -42,7 +45,7 @@ if [[ ! -d "$PGDATA" ]]; then
 fi
 
 run_pg "$PGBIN/pg_ctl" -D "$PGDATA" \
-  -o "-p $PORT -k $WORKDIR -c listen_addresses=127.0.0.1" \
+  -o "-p $PORT -k $WORKDIR -c listen_addresses=127.0.0.1 -c timezone=$PGTZ_TEST" \
   -l "$WORKDIR/pg.log" start >/dev/null
 
 cleanup() {
