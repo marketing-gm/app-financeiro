@@ -63,8 +63,9 @@ POR WORKSPACE no banco (`workspace_settings.nylo_retention_days` /
    - `/api/cron/monthly` (dia 1, 06:30 UTC) → RPC
      `create_monthly_snapshots()`: snapshot patrimonial de todos os
      workspaces.
-4. Build: `next build` (inclui typecheck); lint e testes no CI antes do
-   deploy.
+4. Build: `next build` (inclui typecheck). O deploy de produção é feito pelo
+   GitHub Actions (`.github/workflows/vercel-producao.yml`) e só acontece
+   depois que `.github/workflows/ci.yml` passar (§3.3).
 5. **Região**: `vercel.json` fixa as funções em `gru1` (São Paulo), ao lado
    do Supabase `sa-east-1` — cada consulta deixa de atravessar o continente.
    Se o projeto Supabase estiver em outra região, ajuste `regions`.
@@ -84,6 +85,38 @@ Proteções:
   independente da Vercel — cadastre em um monitor gratuito (cron-job.org ou
   UptimeRobot) a cada 12–24 h.
 - Alternativa definitiva: plano pago do Supabase (não pausa).
+
+## 3.2 Alertas de erro (sininho)
+
+Os erros inesperados ficam no próprio banco (tabela `error_events`, migration 0034) e aparecem no sininho do cabeçalho, **só para o administrador da
+plataforma**. Não há serviço externo nem conta a criar.
+
+- Quem é administrador: tabela `platform_admins`. A migration cadastra a
+  conta mais antiga (quem criou o sistema). Para incluir outra pessoa:
+  `insert into platform_admins select id from auth.users where email = '...';`
+  Para remover: `delete from platform_admins where user_id = '...';`
+- O sininho mostra a contagem de erros em aberto, onde ocorreram, quantas
+  vezes, a última vez (horário de Recife), o código do erro (o mesmo que a
+  pessoa vê na tela de erro) e os detalhes técnicos. "Resolver" fecha um;
+  "Resolver todos" fecha os abertos. Se o mesmo erro voltar, ele reabre.
+- Erros iguais são somados em uma linha. Guardamos 90 dias e no máximo 500
+  tipos de erro.
+- Precisa de `SUPABASE_SERVICE_ROLE_KEY` no servidor (já exigida pelos crons).
+  Sem ela, os erros continuam só no log da Vercel.
+- Privacidade: ver `docs/SECURITY.md` §6.1.
+
+## 3.3 Bloqueio de testes antes de publicar
+
+`ci.yml` roda três grupos em paralelo; qualquer falha impede o deploy:
+
+- **Lint, tipos e testes unitários** (`npm run lint`, `typecheck`, `test`);
+- **Banco** (`npm run test:rls`): sobe um PostgreSQL 16 limpo, aplica todas as
+  migrations e roda os testes de RLS;
+- **Telas** (`npm run test:e2e`): Playwright (desktop e celular).
+
+O `build` não é repetido: o `vercel build` do próprio deploy já o executa e
+aborta a publicação se falhar. O mesmo `ci.yml` roda em pull requests. Para
+reverter uma publicação ruim, use Deployments → Rollback na Vercel.
 
 ## 4. Scripts (`package.json`)
 
@@ -106,3 +139,4 @@ format, format:check
 - [ ] Rate limits da Nylo configurados
 - [ ] Domínio + HTTPS + Site URL atualizada
 - [ ] Backup automático do Supabase habilitado
+- [ ] Migration 0034 aplicada e conta administradora conferida (sininho visível)

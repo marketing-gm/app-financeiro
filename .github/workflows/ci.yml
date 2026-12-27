@@ -1,0 +1,82 @@
+name: Verificacao
+
+# Roda os mesmos testes que rodamos a mao antes de publicar. Funciona de dois
+# jeitos: sozinho (em pull requests) e chamado pelo fluxo de producao, que
+# so publica se TUDO aqui passar.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # Valores de mentira: os testes nao falam com o banco real.
+  NEXT_PUBLIC_SUPABASE_URL: https://dummy.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy-anon-key
+  NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+jobs:
+  codigo:
+    name: Lint, tipos e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Tipos (TypeScript)
+        run: npm run typecheck
+      - name: Testes unitarios
+        run: npm run test
+
+  banco:
+    name: Seguranca do banco (RLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Garante o PostgreSQL 16
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-16
+          fi
+      - name: Testes de RLS (todas as migrations)
+        env:
+          PGBIN: /usr/lib/postgresql/16/bin
+        run: npm run test:rls
+
+  telas:
+    name: Telas (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Instala o navegador de teste
+        run: npx playwright install --with-deps chromium
+      - name: Testes de tela
+        run: npm run test:e2e
+      - name: Guarda o relatorio se algo falhar
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorio-playwright
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7

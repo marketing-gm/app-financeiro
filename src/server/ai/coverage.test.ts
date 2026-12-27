@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 
 // Ficam de fora de propósito (e por quê).
 const ONLY_ON_SITE: Record<string, string> = {
+  resolveError: "painel de erros da plataforma, não é dado do usuário",
+  resolveAllErrors: "painel de erros da plataforma, não é dado do usuário",
   decideAuthorization: "autorizar uma IA é da pessoa",
   disconnectAiConnection: "a IA não mexe no próprio acesso",
   undoAiAction: "a IA desfaz pelo comando desfazer (mesma função no banco)",

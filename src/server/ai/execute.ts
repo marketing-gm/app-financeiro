@@ -11,6 +11,7 @@ import {
 } from "@/server/ai/changes";
 import type { AiCommand } from "@/server/ai/command";
 import { CommandError, type AiContext } from "@/server/ai/context";
+import { reportError } from "@/server/errors/log";
 import type { WorkspaceSummary } from "@/server/workspaces/queries";
 
 export type AiSession = {
@@ -118,7 +119,10 @@ export async function executeCommand(
     p_action: actionId,
     p_summary: summary,
   });
-  if (sealError) console.error("[ia] falha ao fechar a ação:", sealError);
+  if (sealError) {
+    console.error("[ia] falha ao fechar a ação:", sealError);
+    await reportError(new Error(sealError.message), "ia:seal_ai_action");
+  }
 
   const { total, changes, records, written } = await describeChanges(
     supabase,

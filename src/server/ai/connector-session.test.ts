@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { openConnectorSession } from "@/server/ai/connector";
 
+// O registro de erros fala com o banco; nos testes ele não faz nada.
+vi.mock("@/server/errors/log", () => ({ reportError: async () => {} }));
+
 const client = vi.hoisted(() => ({ current: {} as unknown }));
 vi.mock("@/server/ai/token-client", () => ({
   tokenClient: () => client.current,

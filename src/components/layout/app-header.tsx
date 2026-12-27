@@ -1,7 +1,9 @@
+import { ErrorBell } from "@/components/layout/error-bell";
 import { MobileMenu } from "@/components/layout/mobile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
+import type { ErrorPanel } from "@/server/errors/queries";
 import type { WorkspaceSummary } from "@/server/workspaces/queries";
 
 export function AppHeader({
@@ -9,11 +11,13 @@ export function AppHeader({
   userEmail,
   activeWorkspace,
   workspaces,
+  errorPanel,
 }: {
   userName: string | null;
   userEmail: string;
   activeWorkspace: WorkspaceSummary | null;
   workspaces: WorkspaceSummary[];
+  errorPanel: ErrorPanel | null;
 }) {
   return (
     <header className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-20 flex h-14 items-center gap-2 border-b px-4 backdrop-blur md:px-6">
@@ -22,6 +26,7 @@ export function AppHeader({
         <WorkspaceSwitcher active={activeWorkspace} all={workspaces} />
       )}
       <div className="flex-1" />
+      {errorPanel && <ErrorBell panel={errorPanel} />}
       <ThemeToggle />
       <UserMenu name={userName} email={userEmail} />
     </header>

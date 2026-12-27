@@ -506,3 +506,24 @@ Pendências reais:
 - **Pendências reais**: não há tour que aponta para a tela de verdade nem
   checklist persistente no Dashboard; o fluxo logado completo (cadastro até o
   Dashboard) não foi percorrido em ambiente com Supabase real.
+
+## Profissionalização: testes obrigatórios e monitoramento (2026-12-26)
+
+- **Bloqueio de publicação** (`.github/workflows/ci.yml`, chamado por
+  `vercel-producao.yml`): lint, typecheck, testes unitários, testes de RLS
+  (PostgreSQL 16 limpo com todas as migrations) e Playwright rodam antes do
+  deploy; se qualquer um falhar, nada é publicado. Também roda em pull
+  requests.
+- **Alertas de erro no sininho** (migration 0034, sem serviço externo):
+  `error_events` + `platform_admins` + `log_error()` (RLS: só o administrador
+  da plataforma lê e resolve). `instrumentation.ts` (`onRequestError`) registra
+  erros de telas, rotas e server actions; `reportError` registra os que o
+  código trata (Nylo, conector de IA, crons); o navegador envia por
+  `POST /api/errors`. `global-error.tsx` e `(app)/error.tsx` mostram tela
+  amigável com código do erro. Componente `error-bell.tsx` no cabeçalho.
+- **Pendências reais**: a migration 0034 precisa ser aplicada no Supabase antes
+  da publicação, e o sininho só aparece para a conta mais antiga (conferir se
+  é a certa); erros de teste ainda não passaram pelo ambiente real; sem aviso
+  por e-mail (o painel só mostra quando alguém abre o sistema);
+  migrations continuam sendo aplicadas à mão no Supabase; não há ambiente de
+  teste separado nem testes E2E do fluxo logado.

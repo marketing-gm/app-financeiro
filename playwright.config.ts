@@ -31,10 +31,13 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: "npm run dev",
+    // No CI testamos a versão compilada (a mesma que vai ao ar): é mais
+    // rápida e sem as lentidões da primeira visita do modo de
+    // desenvolvimento, que faziam testes falharem à toa.
+    command: process.env.CI ? "npm run build && npm run start" : "npm run dev",
     url: "http://localhost:3000/login",
     reuseExistingServer: !process.env.CI,
     env: dummyEnv,
-    timeout: 120_000,
+    timeout: process.env.CI ? 300_000 : 120_000,
   },
 });

@@ -550,3 +550,13 @@ de investimento, catálogo `role_permissions`, presets de categorias de custo
 de projeto (construção, veículos). Categorias padrão são copiadas para cada
 workspace novo pela função `bootstrap_workspace(user_id)` (chamada no
 primeiro login via trigger/onboarding).
+
+## Registro de erros (migration 0034)
+
+- `platform_admins (user_id)`: quem vê o sininho de alertas. Sem policies;
+  consultada só por `is_platform_admin()`. Semeada com a conta mais antiga.
+- `error_events`: um erro técnico agrupado por `fingerprint` único, com
+  `occurrences`, `first_seen_at`, `last_seen_at`, `resolved_at`. RLS: select e
+  update (só `resolved_at`) para administradores; nada para os demais.
+- `log_error(...)`: grava/soma e faz a manutenção (90 dias, máx. 500). Só
+  `service_role` executa.

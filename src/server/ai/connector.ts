@@ -8,6 +8,7 @@ import { sanitizeOverrides, type MemberRole } from "@/lib/permissions";
 import { AI_COMMANDS } from "@/server/ai/commands";
 import { executeCommand, type AiSession } from "@/server/ai/execute";
 import { tokenClient } from "@/server/ai/token-client";
+import { reportError } from "@/server/errors/log";
 
 export type ConnectorSession = AiSession & { clientName: string };
 
@@ -182,6 +183,7 @@ export function buildMcpServer(session: ConnectorSession): McpServer {
           return reply(result.data);
         } catch (error) {
           console.error(`[mcp] ${tool.name}:`, error);
+          await reportError(error, `mcp:${tool.name}`);
           return reply({ erro: "Não foi possível consultar." }, true);
         }
       }

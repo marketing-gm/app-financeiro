@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { reportError } from "@/server/errors/log";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
 
   const { data, error } = await supabase.rpc("create_monthly_snapshots");
   if (error) {
+    await reportError(new Error(error.message), "cron:monthly");
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 

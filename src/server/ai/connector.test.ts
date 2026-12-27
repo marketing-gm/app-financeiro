@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 
 import { MANUAL_TOPICS, manualSection } from "@/lib/ai/manual";
@@ -6,6 +6,9 @@ import { NYLO_TOOLS } from "@/lib/ai/tools";
 import { AI_COMMANDS } from "@/server/ai/commands";
 import { buildMcpServer, type ConnectorSession } from "@/server/ai/connector";
 import { findByName, parseAmount } from "@/server/ai/context";
+
+// O registro de erros fala com o banco; nos testes ele não faz nada.
+vi.mock("@/server/errors/log", () => ({ reportError: async () => {} }));
 
 function session(overrides: Partial<ConnectorSession> = {}): ConnectorSession {
   return {

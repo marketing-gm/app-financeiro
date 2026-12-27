@@ -89,6 +89,18 @@ Proteções específicas:
 - Convites: token de 32 bytes aleatórios, armazenado só como hash sha256,
   expiração padrão 7 dias, single-use.
 
+### 6.1 Alertas de erro
+
+Os erros inesperados são gravados em `error_events` (migration 0034), sem
+serviço externo. Só o administrador da plataforma (`platform_admins`) lê e
+marca como resolvido, por RLS; ninguém logado insere, apaga ou edita o
+conteúdo, e `log_error()` só executa com a chave de serviço do servidor.
+Antes de gravar, `redactText` remove e-mails, números longos, ids e tokens, e
+a rota fica sem parâmetros de busca. Não se guardam usuário, cookies,
+cabeçalhos, corpo de requisição nem valores. Erros do navegador entram por
+`POST /api/errors`: exige login, JSON, até 10 por minuto por pessoa e 5 por
+página, e nunca por erros que o servidor já registrou (código de correlação).
+
 ## 7. Auditoria
 
 - `audit_logs` append-only (sem UPDATE/DELETE nem para owner; auditoria não

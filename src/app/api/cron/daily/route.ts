@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { reportError } from "@/server/errors/log";
 import { createServiceClient } from "@/lib/supabase/service";
 import { pingDatabase } from "@/lib/supabase/keepalive";
 
@@ -16,6 +17,7 @@ export async function GET(request: Request) {
   const keepalive = await pingDatabase();
   if (!keepalive.ok) {
     console.error("[cron] keepalive falhou:", keepalive.error);
+    await reportError(new Error("keepalive falhou"), "cron:keepalive");
   }
 
   const secret = process.env.CRON_SECRET;
@@ -37,6 +39,7 @@ export async function GET(request: Request) {
 
   const { data, error } = await supabase.rpc("run_daily_maintenance");
   if (error) {
+    await reportError(new Error(error.message), "cron:daily");
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 

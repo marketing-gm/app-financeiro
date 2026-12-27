@@ -20,6 +20,7 @@ import { todayISO } from "@/lib/finance/today";
 import { AI_COMMANDS } from "@/server/ai/commands";
 import { executeCommand, type AiSession } from "@/server/ai/execute";
 import { tokenClient } from "@/server/ai/token-client";
+import { reportError } from "@/server/errors/log";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -401,6 +402,7 @@ export async function POST(request: Request) {
         // Loga o erro real (aparece nos logs da Vercel) e devolve uma
         // mensagem específica para as falhas de configuração comuns.
         console.error("[nylo] falha ao gerar resposta:", error);
+        await reportError(error, "nylo");
         // Detalhes internos ficam no log; a tela só recebe o que o dono do
         // sistema consegue resolver (configuração), sem mensagens cruas.
         let message = "A Nylo encontrou um problema. Tente novamente.";

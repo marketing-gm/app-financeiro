@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/supabase/server";
 import { getActiveWorkspace } from "@/server/workspaces/queries";
 import { getOnboardingState } from "@/server/onboarding/queries";
+import { getErrorPanel } from "@/server/errors/queries";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
 
@@ -12,10 +13,11 @@ export default async function AppLayout({
   // Defesa em profundidade: o proxy já protege, mas o layout revalida.
   // Sessão e workspace em paralelo (ambos memorizados por requisição — a
   // página reaproveita o mesmo resultado sem nova consulta).
-  const [user, { active, all }, onboarding] = await Promise.all([
+  const [user, { active, all }, onboarding, errorPanel] = await Promise.all([
     getSessionUser(),
     getActiveWorkspace(),
     getOnboardingState(),
+    getErrorPanel(),
   ]);
 
   if (!user) {
@@ -38,6 +40,7 @@ export default async function AppLayout({
           userEmail={user.email}
           activeWorkspace={active}
           workspaces={all}
+          errorPanel={errorPanel}
         />
         <main className="flex flex-1 flex-col p-4 md:p-6">{children}</main>
       </div>
