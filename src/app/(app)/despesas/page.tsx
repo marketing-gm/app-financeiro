@@ -5,6 +5,7 @@ import { TrendingDown } from "lucide-react";
 import { getActiveWorkspace } from "@/server/workspaces/queries";
 import {
   getMonthlyCashflow,
+  listDebtInstallments,
   listTransactionsByMonth,
   type TransactionRow,
 } from "@/server/transactions/queries";
@@ -21,6 +22,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { MonthNav } from "@/components/month-nav";
+import { DebtInstallments } from "./debt-installments";
 import { ExpenseDialog } from "./expense-dialog";
 import { ExpenseRow } from "./expense-row";
 import { ExpenseSearch } from "./expense-search";
@@ -57,13 +59,14 @@ export default async function DespesasPage({
   const { active } = await getActiveWorkspace();
   if (!active) return null;
 
-  const [allExpenses, cashflow, categories, accounts, cards] =
+  const [allExpenses, cashflow, categories, accounts, cards, installments] =
     await Promise.all([
       listTransactionsByMonth(active.id, month, ["consumer_expense"]),
       getMonthlyCashflow(active.id, month),
       getCategories(active.id, "expense"),
       getAccounts(active.id),
       getCards(active.id),
+      listDebtInstallments(active.id, month),
     ]);
 
   const categoryNames = new Map(categories.map((c) => [c.id, c.name]));
@@ -94,6 +97,18 @@ export default async function DespesasPage({
   const invoices = summarizeInvoices(allExpenses);
 
   const totals = cashflow["consumer_expense"] ?? { planned: "0", actual: "0" };
+  // Parcelas do mês (totais calculados no banco por natureza).
+  const debtTotals = ["debt_payment", "consumer_financing"].map(
+    (nature) => cashflow[nature] ?? { planned: "0", actual: "0" }
+  );
+  const installmentsPlanned = debtTotals.reduce(
+    (acc, t) => acc + decimalToCents(t.planned),
+    0n
+  );
+  const installmentsPaid = debtTotals.reduce(
+    (acc, t) => acc + decimalToCents(t.actual),
+    0n
+  );
 
   // Categoria → lançamentos (hierarquia visual da especificação).
   const grouped = new Map<string, TransactionRow[]>();
@@ -144,6 +159,15 @@ export default async function DespesasPage({
           </div>
         ))}
       </dl>
+
+      <DebtInstallments
+        rows={installments}
+        month={month}
+        accounts={accountOptions}
+        plannedCents={installmentsPlanned}
+        paidCents={installmentsPaid}
+        expensesPlannedCents={decimalToCents(totals.planned)}
+      />
 
       {invoices.length > 0 && (
         <section

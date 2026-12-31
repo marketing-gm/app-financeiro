@@ -527,3 +527,20 @@ Pendências reais:
   por e-mail (o painel só mostra quando alguém abre o sistema);
   migrations continuam sendo aplicadas à mão no Supabase; não há ambiente de
   teste separado nem testes E2E do fluxo logado.
+
+## Parcelas na aba Despesas (2026-12-31)
+
+- **Problema**: parcelas de dívidas, financiamentos e consórcios (natureza
+  `debt_payment`) só apareciam no cartão de cada dívida; o total "Previsto no
+  mês" da aba Despesas só soma `consumer_expense`, então uma parcela de
+  consórcio podia ficar fora do planejamento do mês.
+- **Solução**: seção "Parcelas a pagar" na aba Despesas (`debt-installments.tsx`,
+  `listDebtInstallments`), com as parcelas do mês selecionado e as **atrasadas
+  de meses anteriores**, botão Pagar (mesmas ações do cartão da dívida),
+  marca "Consórcio" e o resumo "A pagar no mês (despesas + parcelas,
+  previsto)". Totais por natureza vêm de `monthly_cashflow` (banco).
+- **Não muda**: os totais de despesas, a regra 50/20/30 e a separação
+  "parcelas não são despesa de consumo" (regra 7). Sem migration.
+- **Pendências reais**: a seção só aparece quando há parcelas; o Dashboard e o
+  Planejamento ainda não somam as parcelas ao "previsto" de despesas;
+  conferido só com dados de exemplo (a consulta real depende do Supabase).

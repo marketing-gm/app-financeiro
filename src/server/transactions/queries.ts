@@ -151,6 +151,61 @@ export async function listDebtPayments(
   return byLiability;
 }
 
+export type DebtInstallmentRow = TransactionRow & {
+  liabilityId: string | null;
+  liabilityName: string | null;
+  isConsortium: boolean;
+};
+
+// Parcelas e pagamentos de dívidas, financiamentos e consórcios do mês, mais
+// as parcelas atrasadas de meses anteriores (esquecer uma parcela vencida é
+// o erro mais caro). Não entram nos totais de despesas: são outra natureza.
+export async function listDebtInstallments(
+  workspaceId: string,
+  monthISO: string
+): Promise<DebtInstallmentRow[]> {
+  const supabase = await createClient();
+  const start = `${monthISO}-01`;
+  const { data, error } = await supabase
+    .from("transactions")
+    .select(
+      `liability_id, debt_payment_kind, closed_by_payoff,
+       liability:liabilities(name, kind), ${SELECT_COLUMNS}`
+    )
+    .eq("workspace_id", workspaceId)
+    .in("nature", ["debt_payment", "consumer_financing"])
+    .eq("closed_by_payoff", false)
+    .not("status", "in", "(canceled,no_demand)")
+    .or(
+      `competence_month.eq.${start},and(status.eq.overdue,competence_month.lt.${start})`
+    )
+    .order("due_date", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    // Sem isso a seção sumiria em silêncio e ninguém saberia por quê.
+    const { reportError } = await import("@/server/errors/log");
+    await reportError(new Error(error.message), "despesas:parcelas");
+    return [];
+  }
+  if (!data) return [];
+  return (
+    data as unknown as (RawRow & {
+      liability_id: string | null;
+      debt_payment_kind: TransactionRow["debtPaymentKind"];
+      closed_by_payoff: boolean;
+      liability: { name: string; kind: string } | null;
+    })[]
+  ).map((row) => ({
+    ...mapRow(row),
+    debtPaymentKind: row.debt_payment_kind,
+    closedByPayoff: row.closed_by_payoff,
+    liabilityId: row.liability_id,
+    liabilityName: row.liability?.name ?? null,
+    isConsortium: row.liability?.kind === "consortium",
+  }));
+}
+
 // Custos, aportes e receitas de um projeto, indexados por id para as ações.
 export async function listProjectTransactionRows(
   workspaceId: string,
