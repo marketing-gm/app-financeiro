@@ -7,6 +7,9 @@ import { getCategories } from "@/server/categories/queries";
 import { listInvestments } from "@/server/investments/queries";
 import { listLiabilities } from "@/server/liabilities/queries";
 import { listProjects } from "@/server/projects/queries";
+import { getCommitments } from "@/server/dashboard/queries";
+import { CommitmentsCard } from "@/components/dashboard/commitments-card";
+import { currentMonthISO } from "@/lib/finance/today";
 import { resolvePermission } from "@/lib/permissions";
 import {
   Card,
@@ -23,13 +26,15 @@ export default async function PlanejamentoPage() {
   const { active } = await getActiveWorkspace();
   if (!active) return null;
 
-  const [goals, categories, investments, liabilities, projects] =
+  const month = currentMonthISO();
+  const [goals, categories, investments, liabilities, projects, commitments] =
     await Promise.all([
       listGoalProgress(active.id),
       getCategories(active.id),
       listInvestments(active.id),
       listLiabilities(active.id),
       listProjects(active.id),
+      getCommitments(active.id, `${month}-01`, `${month}-01`),
     ]);
 
   const canManage = resolvePermission(
@@ -73,6 +78,13 @@ export default async function PlanejamentoPage() {
           />
         )}
       </div>
+
+      <CommitmentsCard
+        commitments={commitments}
+        title="Compromissos deste mês"
+        description="Some as parcelas ao planejar o mês: elas não estão nos totais de despesas."
+        month={month}
+      />
 
       {goals.length === 0 ? (
         <Card className="border-dashed">

@@ -560,3 +560,11 @@ primeiro login via trigger/onboarding).
   update (só `resolved_at`) para administradores; nada para os demais.
 - `log_error(...)`: grava/soma e faz a manutenção (90 dias, máx. 500). Só
   `service_role` executa.
+
+## Compromissos do período (migration 0035)
+
+`commitments_summary(p_workspace, p_from, p_to)`: função de leitura (stable,
+só membros do espaço, sem acesso anônimo). Devolve despesas previstas, parcelas
+(`debt_payment` e `consumer_financing`, sem `closed_by_payoff`) previstas e
+pagas, contagem e valor em aberto, e parcelas `overdue` de meses anteriores.
+Exclui projetos, cancelados e sem demanda.

@@ -19,6 +19,16 @@ export type DashboardSummary = {
   freeCash: string;
 };
 
+export type Commitments = {
+  expensesPlanned: string;
+  installmentsPlanned: string;
+  installmentsPaid: string;
+  openCount: number;
+  openAmount: string;
+  lateCount: number;
+  lateAmount: string;
+};
+
 export type Rule502030 = {
   netIncome: string;
   expenses: string;
@@ -68,6 +78,32 @@ export async function getDashboardSummary(
     balanceActual: String(row.balance_actual),
     operatingBalance: String(row.operating_balance),
     freeCash: String(row.free_cash),
+  };
+}
+
+// Despesas previstas + parcelas de dívidas, financiamentos e consórcios do
+// período (cálculo no banco, mesmo critério do resumo: sem projetos).
+export async function getCommitments(
+  workspaceId: string,
+  from: string,
+  to: string
+): Promise<Commitments | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("commitments_summary", {
+    p_workspace: workspaceId,
+    p_from: from,
+    p_to: to,
+  });
+  const row = (data as Record<string, unknown>[] | null)?.[0];
+  if (error || !row) return null;
+  return {
+    expensesPlanned: String(row.expenses_planned),
+    installmentsPlanned: String(row.installments_planned),
+    installmentsPaid: String(row.installments_paid),
+    openCount: Number(row.installments_open_count),
+    openAmount: String(row.installments_open_amount),
+    lateCount: Number(row.installments_late_count),
+    lateAmount: String(row.installments_late_amount),
   };
 }
 

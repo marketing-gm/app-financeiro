@@ -1,4 +1,5 @@
 import {
+  getCommitments,
   getDashboardSummary,
   getRule502030,
   getYearOverview,
@@ -8,6 +9,7 @@ import { getCategorySpend } from "@/server/reports/queries";
 import { formatBRL } from "@/lib/finance/money";
 import { formatDateBR } from "@/lib/finance/labels";
 import { Rule502030 } from "@/components/rule-50-20-30";
+import { CommitmentsCard } from "./commitments-card";
 import { IncomeFlow } from "./income-flow";
 import { YearBars } from "./year-bars";
 import { Meter, Panel } from "./panel";
@@ -25,13 +27,15 @@ export async function OverviewView({
 }) {
   // O gráfico mostra o ano inteiro em que o período escolhido termina.
   const year = Number(to.slice(0, 4));
-  const [summary, rule, categories, upcoming, yearRows] = await Promise.all([
-    getDashboardSummary(workspaceId, from, to),
-    getRule502030(workspaceId, from, to),
-    getCategorySpend(workspaceId, from, to),
-    listUpcomingPayments(workspaceId, 15),
-    getYearOverview(workspaceId, year),
-  ]);
+  const [summary, rule, categories, upcoming, yearRows, commitments] =
+    await Promise.all([
+      getDashboardSummary(workspaceId, from, to),
+      getRule502030(workspaceId, from, to),
+      getCategorySpend(workspaceId, from, to),
+      listUpcomingPayments(workspaceId, 15),
+      getYearOverview(workspaceId, year),
+      getCommitments(workspaceId, from, to),
+    ]);
 
   // O banco já devolve ordenado pelo realizado.
   const top = categories.filter((c) => Number(c.actualTotal) > 0).slice(0, 5);
@@ -39,6 +43,13 @@ export async function OverviewView({
   return (
     <div className="flex flex-col gap-4">
       {summary && <IncomeFlow summary={summary} />}
+
+      <CommitmentsCard
+        commitments={commitments}
+        title="Compromissos do período"
+        description="Despesas previstas e parcelas a pagar. As parcelas já estão em Saídas, mas ficam fora dos totais de despesas."
+        month={from.slice(0, 7)}
+      />
 
       <Panel
         title={`Ano de ${year}, mês a mês`}

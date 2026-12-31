@@ -541,6 +541,26 @@ Pendências reais:
   previsto)". Totais por natureza vêm de `monthly_cashflow` (banco).
 - **Não muda**: os totais de despesas, a regra 50/20/30 e a separação
   "parcelas não são despesa de consumo" (regra 7). Sem migration.
-- **Pendências reais**: a seção só aparece quando há parcelas; o Dashboard e o
-  Planejamento ainda não somam as parcelas ao "previsto" de despesas;
+- **Pendências reais**: a seção só aparece quando há parcelas;
   conferido só com dados de exemplo (a consulta real depende do Supabase).
+
+## Compromissos no Dashboard e no Planejamento (2026-12-31)
+
+- **Situação anterior**: as "Saídas" previstas do Dashboard (`dashboard_summary`)
+  já incluíam parcelas de dívidas, financiamentos e aportes, e "Próximos
+  vencimentos" lista as que vencem em 15 dias; mas não havia como ver o quanto
+  do previsto eram parcelas nem as atrasadas. O Planejamento (metas) não tinha
+  nenhum "previsto de despesas".
+- **Migration 0035**: função `commitments_summary(workspace, from, to)` (só
+  leitura): despesas previstas, parcelas previstas/pagas, quantas e quanto
+  falta pagar, e parcelas atrasadas de meses anteriores. Mesmo critério do
+  Dashboard (sem projetos; sem cancelados/sem demanda; sem parcelas encerradas
+  por quitação).
+- **Tela**: card "Compromissos do período" (Dashboard, Resumo) e "Compromissos
+  deste mês" (Planejamento), com o total "despesas + parcelas", o aviso de
+  atrasadas e o link para a aba Despesas. Some quando não há parcelas.
+- **Não muda**: totais de despesas, regra 50/20/30, metas.
+- **Testes**: `tests/rls/rls-phase26.test.ts` (soma, cancelados, quitação,
+  atrasadas, isolamento, visitante).
+- **Pendências reais**: o card usa o período do Dashboard (vários meses
+  somam todos); conferido só com dados de exemplo.
